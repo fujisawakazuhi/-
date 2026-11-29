@@ -1,0 +1,190 @@
+/* ============================================================
+   petit.css — 10秒プチ勉強（sakura.css を前提に上乗せ）
+   1枚ずつカードを出す。下部の固定ボタンは片手・親指で押せる位置。
+   body 直下の固定要素は sakura.css の position 指定に負けないよう ID で指定する。
+   ============================================================ */
+
+.pt-wrap{max-width:620px;padding:16px 16px 140px}
+
+/* ---- 見出し行 ---- */
+.pt-top{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.pt-title{
+  font-family:var(--dot);font-size:20px;letter-spacing:1px;line-height:1.3;
+  color:var(--ink);text-shadow:2px 2px 0 var(--pink);
+}
+.pt-gear{
+  margin-left:auto;flex:none;
+  font-family:var(--dot);font-size:12px;letter-spacing:1px;color:var(--ink);
+  background:#fff;border:2px solid var(--ink);box-shadow:2px 2px 0 rgba(58,51,82,.22);
+  padding:5px 10px;cursor:pointer;
+}
+.pt-gear:hover{background:var(--gold)}
+
+/* ---- ステータス ---- */
+.pt-stats{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.pt-stat{
+  font-family:var(--dot);font-size:11px;letter-spacing:.5px;color:var(--ink);
+  background:rgba(255,255,255,.93);border:2px solid var(--ink);padding:2px 8px;white-space:nowrap;
+}
+.pt-stat.hot{background:#ffe9c7}
+.pt-xp{flex:1 1 120px;display:flex;align-items:center;gap:6px;min-width:120px}
+.pt-xp .meter{flex:1;height:8px;background:#eeeaf2;border:2px solid var(--ink);position:relative}
+.pt-xp .meter i{position:absolute;left:0;top:0;bottom:0;background:var(--pink-deep)}
+
+/* ---- カード ---- */
+.pt-card{
+  background:#fff;border:3px solid var(--ink);box-shadow:var(--hard);
+  position:relative;min-height:230px;cursor:default;
+  -webkit-tap-highlight-color:transparent;
+}
+.pt-card.tap{cursor:pointer}
+.pt-card.enter{animation:pt-in .18s ease-out}
+@keyframes pt-in{from{transform:translateY(6px);opacity:.3}to{transform:none;opacity:1}}
+
+.pt-timer{position:relative;height:10px;background:#eeeaf2;border-bottom:2px solid var(--ink)}
+.pt-timer i{position:absolute;left:0;top:0;bottom:0;width:100%;background:var(--pink-deep)}
+.pt-timer i.low{background:#f4113a}
+.pt-timer.off{display:none}
+.pt-sec{
+  position:absolute;right:8px;top:8px;
+  font-family:var(--dot);font-size:12px;color:var(--ink);
+  background:#fff;border:2px solid var(--ink);padding:0 6px;line-height:1.6;
+}
+.pt-sec.low{color:#fff;background:#f4113a}
+.pt-sec:empty{display:none}
+
+.pt-tags{display:flex;flex-wrap:wrap;gap:6px;padding:12px 64px 0 14px}
+.pt-tag,.pt-field{
+  font-family:var(--dot);font-size:11px;letter-spacing:.5px;line-height:1.7;
+  border:2px solid var(--ink);padding:0 7px;color:var(--ink);
+}
+.pt-field{border-color:#8b84a3;color:var(--muted);background:#faf8fd}
+.t-kihan{background:var(--pink-soft)}
+.t-hanrei{background:#dfe9ff}
+.t-ana{background:#fff1b8}
+.t-num{background:var(--green-soft)}
+.t-ox{background:#ece4ff}
+.t-erabu{background:#ffe1cc}
+
+.pt-q{padding:10px 16px 6px;font-size:17px;font-weight:700;line-height:1.85;word-break:break-word}
+.pt-q b{color:#d61046}
+.pt-hint{padding:0 16px 14px;font-size:12px;color:var(--muted)}
+.pt-hint:empty{display:none}
+
+/* 穴埋めの空欄（赤シート方式） */
+.pt-blank{
+  background:#f6bed3;color:transparent;border-radius:2px;padding:0 3px;
+  box-shadow:inset 0 -2px 0 #e0679d;
+}
+.pt-blank.on{background:#fff0f5;color:#d61046;box-shadow:inset 0 -2px 0 #f5a8c8}
+
+/* 答え */
+.pt-a{
+  border-top:2px dashed #cbc6dc;background:#fffafc;
+  padding:12px 16px 16px;font-size:15px;line-height:1.9;word-break:break-word;
+}
+.pt-a[hidden]{display:none}
+.pt-a b{color:#d61046}
+.pt-cite{display:block;margin-top:6px;font-size:12.5px;color:var(--muted)}
+.pt-res{
+  display:inline-block;font-family:var(--dot);font-size:14px;letter-spacing:1px;
+  border:2px solid var(--ink);padding:1px 10px;margin-bottom:6px;
+}
+.pt-res.ok{background:var(--green-soft)}
+.pt-res.ng{background:#ffd9e2}
+.pt-res.to{background:#eeeaf2}
+.pt-timeup{font-family:var(--dot);font-size:11px;color:var(--muted);margin-bottom:4px}
+
+/* えらぶ／○× の選択肢（答えた後にカード内に並べる） */
+.pt-chs{list-style:none;margin:6px 0 8px;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.pt-chs li{
+  font-size:13px;border:2px solid #cbc6dc;padding:1px 8px;background:#fff;color:var(--muted);
+}
+.pt-chs li.right{border-color:var(--green);color:var(--ink);background:var(--green-soft);font-weight:700}
+.pt-chs li.wrong{border-color:#f4113a;color:#b0123c;text-decoration:line-through}
+
+.pt-empty{padding:28px 18px;text-align:center;font-size:14px;line-height:1.9}
+.pt-empty button{margin-top:10px}
+
+.pt-note{margin-top:18px;font-size:12px;color:var(--muted);line-height:1.9}
+.pt-note b{color:var(--ink)}
+.pt-note kbd{
+  font-family:var(--dot);font-size:10.5px;border:1px solid #8b84a3;border-bottom-width:2px;
+  padding:0 4px;background:#fff;color:var(--ink);
+}
+
+/* ---- 下部の固定ボタン ---- */
+#ptAct{
+  position:fixed;left:0;right:0;bottom:0;z-index:20;
+  background:var(--paper);border-top:3px solid var(--ink);
+  padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+}
+#ptAct .row{max-width:620px;margin:0 auto;display:flex;gap:8px;flex-wrap:wrap}
+.pt-btn{
+  flex:1 1 0;min-width:0;min-height:54px;
+  font-family:var(--dot);font-size:15px;letter-spacing:.5px;line-height:1.35;color:var(--ink);
+  background:#fff;border:3px solid var(--ink);box-shadow:3px 3px 0 rgba(58,51,82,.25);
+  padding:8px 6px;cursor:pointer;-webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;
+}
+.pt-btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 rgba(58,51,82,.25)}
+.pt-btn small{display:block;font-size:10px;color:var(--muted);letter-spacing:0}
+.pt-btn.main{background:var(--gold)}
+.pt-btn.bad{background:#ffe1e8}
+.pt-btn.mid{background:#fff4c2}
+.pt-btn.good{background:var(--green-soft)}
+.pt-btn.big{font-size:24px}
+.pt-btn.ch{font-family:var(--sans);font-size:14px;font-weight:700;padding:8px 4px}
+.pt-btn.wide{flex-basis:100%}
+@media (min-width:700px){.pt-btn small{display:none}}
+
+/* ---- レベルアップ表示 ---- */
+#ptToast{
+  position:fixed;left:50%;top:84px;z-index:40;transform:translateX(-50%);
+  font-family:var(--dot);font-size:16px;letter-spacing:2px;color:var(--ink);
+  background:var(--gold);border:3px solid var(--ink);box-shadow:var(--hard);
+  padding:8px 16px;pointer-events:none;white-space:nowrap;
+}
+#ptToast[hidden]{display:none}
+#ptToast.show{animation:pt-pop 1.6s ease-out forwards}
+@keyframes pt-pop{0%{opacity:0;transform:translate(-50%,8px)}12%{opacity:1;transform:translate(-50%,0)}80%{opacity:1}100%{opacity:0}}
+
+/* ---- 設定シート ---- */
+#ptSheet{position:fixed;inset:0;z-index:30;background:rgba(58,51,82,.45);display:flex;align-items:flex-end;justify-content:center}
+#ptSheet[hidden]{display:none}
+.pt-panel{
+  width:100%;max-width:620px;max-height:86vh;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  background:var(--paper);border:3px solid var(--ink);border-bottom:0;
+  padding:16px 16px calc(16px + env(safe-area-inset-bottom));
+}
+.pt-panel h2{font-family:var(--dot);font-size:16px;letter-spacing:1px;margin-bottom:6px}
+.pt-panel h3{font-family:var(--dot);font-size:13px;letter-spacing:1px;margin:16px 0 8px;color:var(--ink)}
+.pt-chips{display:flex;flex-wrap:wrap;gap:6px}
+.pt-chip{
+  font-size:13px;color:var(--muted);background:#fff;border:2px solid #cbc6dc;
+  padding:5px 10px;cursor:pointer;-webkit-tap-highlight-color:transparent;
+}
+.pt-chip[aria-pressed="true"]{color:var(--ink);border-color:var(--ink);background:var(--pink-soft);font-weight:700}
+.pt-chip .n{font-size:11px;color:var(--muted);font-weight:400;margin-left:3px}
+.pt-mini{
+  font-family:var(--dot);font-size:11px;color:var(--muted);background:none;border:0;
+  text-decoration:underline;cursor:pointer;margin-left:6px;
+}
+.pt-opt{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px dashed #cbc6dc;font-size:13.5px}
+.pt-opt small{display:block;color:var(--muted);font-size:11.5px}
+.pt-sw{
+  flex:none;font-family:var(--dot);font-size:12px;min-width:58px;
+  border:2px solid var(--ink);background:#eeeaf2;color:var(--muted);padding:4px 8px;cursor:pointer;
+}
+.pt-sw[aria-pressed="true"]{background:var(--green-soft);color:var(--ink)}
+.pt-prog{font-size:12.5px;color:var(--muted);line-height:1.9}
+.pt-prog b{color:var(--ink)}
+.pt-panel .pt-btn{margin-top:16px;width:100%}
+.pt-reset{
+  margin-top:10px;font-size:12px;color:#b0123c;background:none;border:0;
+  text-decoration:underline;cursor:pointer;
+}
+
+@media (prefers-reduced-motion:reduce){
+  .pt-card.enter,#ptToast.show{animation:none}
+}
