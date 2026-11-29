@@ -41,19 +41,7 @@
 .pt-card.enter{animation:pt-in .18s ease-out}
 @keyframes pt-in{from{transform:translateY(6px);opacity:.3}to{transform:none;opacity:1}}
 
-.pt-timer{position:relative;height:10px;background:#eeeaf2;border-bottom:2px solid var(--ink)}
-.pt-timer i{position:absolute;left:0;top:0;bottom:0;width:100%;background:var(--pink-deep)}
-.pt-timer i.low{background:#f4113a}
-.pt-timer.off{display:none}
-.pt-sec{
-  position:absolute;right:8px;top:8px;
-  font-family:var(--dot);font-size:12px;color:var(--ink);
-  background:#fff;border:2px solid var(--ink);padding:0 6px;line-height:1.6;
-}
-.pt-sec.low{color:#fff;background:#f4113a}
-.pt-sec:empty{display:none}
-
-.pt-tags{display:flex;flex-wrap:wrap;gap:6px;padding:12px 64px 0 14px}
+.pt-tags{display:flex;flex-wrap:wrap;gap:6px;padding:14px 14px 0}
 .pt-tag,.pt-field{
   font-family:var(--dot);font-size:11px;letter-spacing:.5px;line-height:1.7;
   border:2px solid var(--ink);padding:0 7px;color:var(--ink);
@@ -92,8 +80,6 @@
 }
 .pt-res.ok{background:var(--green-soft)}
 .pt-res.ng{background:#ffd9e2}
-.pt-res.to{background:#eeeaf2}
-.pt-timeup{font-family:var(--dot);font-size:11px;color:var(--muted);margin-bottom:4px}
 
 /* えらぶ／○× の選択肢（答えた後にカード内に並べる） */
 .pt-chs{list-style:none;margin:6px 0 8px;padding:0;display:flex;flex-wrap:wrap;gap:6px}

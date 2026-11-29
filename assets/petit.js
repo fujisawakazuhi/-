@@ -18,7 +18,6 @@
   var D = window.PETIT_DATA;
   if (!D || !D.cards || !D.cards.length) return;
 
-  var SECS = 10;
   var KEY = "petit-" + D.key + "-v1";
   var TYPES = {
     kihan:  { label: "規範",       ico: "📜", reveal: true,  hint: "論文に書く形で、頭の中で言ってみる" },
@@ -40,7 +39,7 @@
   /* ---------------- 保存 ---------------- */
   function defaults() {
     return { c: {}, xp: 0, combo: 0, best: 0, day: { d: "", n: 0 },
-             set: { types: TYPE_IDS.slice(), fields: FIELD_IDS.slice(), weak: false, timer: true } };
+             set: { types: TYPE_IDS.slice(), fields: FIELD_IDS.slice(), weak: false } };
   }
   function load() {
     var s = defaults();
@@ -58,7 +57,6 @@
             if (Array.isArray(o.set.types)) s.set.types = o.set.types.filter(function (t) { return TYPES[t]; });
             if (Array.isArray(o.set.fields)) s.set.fields = o.set.fields.filter(function (f) { return D.fields[f]; });
             s.set.weak = !!o.set.weak;
-            s.set.timer = o.set.timer !== false;
           }
         }
       }
@@ -83,7 +81,7 @@
 
   /* ---------------- 要素 ---------------- */
   function $(id) { return document.getElementById(id); }
-  var elCard = $("ptCard"), elBarBox = $("ptTimer"), elBar = $("ptBar"), elSec = $("ptSec"),
+  var elCard = $("ptCard"),
       elType = $("ptType"), elField = $("ptField"), elQ = $("ptQ"), elHint = $("ptHint"),
       elA = $("ptA"), elRow = $("ptRow"), elStats = $("ptStats"), elLv = $("ptLv"),
       elSheet = $("ptSheet"), elToast = $("ptToast");
@@ -140,7 +138,6 @@
   }
 
   function next() {
-    stopTimer();
     var c = pick();
     cur = c;
     elCard.classList.remove("enter");
@@ -179,7 +176,6 @@
     }
     var top = elCard.getBoundingClientRect().top;
     if (top < 0) window.scrollTo(0, Math.max(0, window.pageYOffset + top - 90));
-    startTimer();
   }
 
   function showEmpty() {
@@ -200,15 +196,12 @@
       elQ.innerHTML = '<div class="pt-empty">出題する<b>種類と分野を1つ以上</b>選んでください。</div>';
       elRow.appendChild(btn("⚙ 設定をひらく", "main wide", openSheet));
     }
-    paintTimer(1, "");
   }
 
-  function reveal(timeUp) {
+  function reveal() {
     if (phase !== "q" || !cur) return;
-    stopTimer();
     phase = "a";
     var c = cur, h = "";
-    if (timeUp === true) h += '<div class="pt-timeup">⏰ 10秒たったので答えを表示</div>';
     if (c.t === "ana") {
       Array.prototype.forEach.call(elQ.querySelectorAll(".pt-blank"), function (el) { el.classList.add("on"); });
       if (c.a) h += fmt(c.a);
@@ -238,10 +231,9 @@
     next();
   }
 
-  /* i: 押した選択肢の番号（-1 = 時間切れ） */
+  /* i: 押した選択肢の番号 */
   function answer(i) {
     if (phase !== "q" || !cur) return;
-    stopTimer();
     phase = "r";
     var c = cur;
     var right = c.t === "ox" ? (c.ans ? 0 : 1) : c.ans;
@@ -254,9 +246,7 @@
     S.c[c.id] = r;
     score(ok, ok ? 3 : 1);
 
-    var h = i < 0
-      ? '<span class="pt-res to">⏰ 時間切れ</span>'
-      : ok ? '<span class="pt-res ok">⭕ 正解！</span>' : '<span class="pt-res ng">❌ ざんねん</span>';
+    var h = ok ? '<span class="pt-res ok">⭕ 正解！</span>' : '<span class="pt-res ng">❌ ざんねん</span>';
     h += '<ul class="pt-chs">';
     labels.forEach(function (l, k) {
       var cls = k === right ? "right" : (k === i ? "wrong" : "");
@@ -318,62 +308,6 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { elToast.hidden = true; }, 1700);
   }
-
-  /* ---------------- 10秒タイマー ---------------- */
-  var tLeft = 0, tStart = 0, tRaf = 0, tRun = false;
-  function paintTimer(ratio, label) {
-    elBar.style.width = (ratio * 100).toFixed(2) + "%";
-    var low = ratio > 0 && ratio <= 0.3;
-    elBar.classList.toggle("low", low);
-    elSec.classList.toggle("low", low);
-    elSec.textContent = label;
-  }
-  function startTimer() {
-    stopTimer();
-    elBarBox.classList.toggle("off", !S.set.timer);
-    if (!S.set.timer) { elSec.textContent = ""; return; }
-    tLeft = SECS * 1000;
-    paintTimer(1, String(SECS));
-    if (!document.hidden && elSheet.hidden) resumeTimer();
-  }
-  function resumeTimer() {
-    if (tRun || tLeft <= 0 || phase !== "q" || !S.set.timer) return;
-    tRun = true;
-    tStart = performance.now();
-    tRaf = requestAnimationFrame(tick);
-  }
-  function tick(now) {
-    if (!tRun) return;
-    var left = tLeft - (now - tStart);
-    if (left <= 0) {
-      tRun = false; tLeft = 0;
-      paintTimer(0, "0");
-      timeUp();
-      return;
-    }
-    paintTimer(left / (SECS * 1000), String(Math.ceil(left / 1000)));
-    tRaf = requestAnimationFrame(tick);
-  }
-  function pauseTimer() {
-    if (!tRun) return;
-    cancelAnimationFrame(tRaf);
-    tLeft -= performance.now() - tStart;
-    tRun = false;
-  }
-  function stopTimer() {
-    cancelAnimationFrame(tRaf);
-    tRun = false;
-  }
-  function timeUp() {
-    if (phase !== "q" || !cur) return;
-    if (TYPES[cur.t].reveal) reveal(true);
-    else answer(-1);
-  }
-  /* ゲームに切り替えた・画面を消した間は止める */
-  document.addEventListener("visibilitychange", function () {
-    if (document.hidden) pauseTimer();
-    else if (elSheet.hidden) resumeTimer();
-  });
 
   /* ---------------- 操作 ---------------- */
   elCard.addEventListener("click", function (e) {
@@ -482,7 +416,6 @@
     p.appendChild(h3);
     var weakN = countWhere(function (c) { return isWeak(c.id); });
     [
-      ["10秒タイマー", "時間切れで答えを自動表示。オフにすると時間無制限。", S.set.timer, function () { S.set.timer = !S.set.timer; }],
       ["苦手だけ出す", "×・△を付けた／間違えたカードだけ（いま " + weakN + " 枚）", S.set.weak, function () { S.set.weak = !S.set.weak; }]
     ].forEach(function (o) {
       var row = document.createElement("div");
@@ -525,7 +458,6 @@
 
   var lastFocus = null;
   function openSheet() {
-    pauseTimer();
     dirty = false;
     lastFocus = document.activeElement;
     buildSheet();
@@ -538,7 +470,6 @@
     save();
     if (lastFocus && lastFocus.focus) lastFocus.focus();
     if (dirty || phase === "empty") next();
-    else resumeTimer();
   }
   $("ptGear").addEventListener("click", openSheet);
   elSheet.addEventListener("click", function (e) { if (e.target === elSheet) closeSheet(); });
