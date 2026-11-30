@@ -1,0 +1,45 @@
+name: Build minso reference articles
+
+# 民訴プチ勉強カードの「参照条文」（shiho/minso/joubun.js）を e-Gov から生成する。
+# カードを追加・変更したとき（petit-data.js の push）と、毎週の法令改正チェックで動く。
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'shiho/minso/petit-data.js'
+      - 'scripts/build_joubun.py'
+  schedule:
+    # 毎週月曜 JST 07:17（変化がなければコミットされない）
+    - cron: '17 22 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-joubun
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build reference articles from e-Gov
+        run: python3 scripts/build_joubun.py
+
+      - name: Commit if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add shiho/minso/joubun.js
+          if git diff --cached --quiet; then
+            echo "No change"
+          else
+            git commit -m "Update minso reference articles"
+            for i in 1 2 3; do
+              git push && break
+              git pull --rebase origin main
+            done
+          fi

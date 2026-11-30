@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../assets/sakura.css">
-<link rel="stylesheet" href="../../assets/petit.css">
+<link rel="stylesheet" href="../../assets/petit.css?v=3">
 </head>
 <body>
 
@@ -38,7 +38,7 @@
   <p class="pt-note">
     <b>▶ 使い方</b>　時間制限はありません。自分のペースで1枚ずつ。<b>規範・判例・数字・条文穴埋め</b>は頭の中で答えてから「答えを見る」→ 自分で ×／△／◎ を付ける。<b>○×・えらぶ</b>はタップで回答。
     ×・△を付けたカードや間違えたカードほどよく出ます（3回続けて◎・正解で「習得」）。<br>
-    途中でやめても大丈夫。記録はこの端末のブラウザにだけ保存されます。<br>
+    答えの下に<b>参照条文</b>（e-Gov法令検索の現行条文）が出ます。途中でやめても大丈夫。記録はこの端末のブラウザにだけ保存されます。<br>
     PCなら <kbd>Space</kbd> 答えを見る／次へ、<kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> 採点・選択、<kbd>O</kbd><kbd>X</kbd> ○×。
     条数は特記なき限り民事訴訟法。
   </p>
@@ -52,8 +52,9 @@
 <div id="ptSheet" hidden role="dialog" aria-modal="true" aria-label="出題の設定"><div class="pt-panel"></div></div>
 <div id="ptToast" hidden></div>
 
-<script src="petit-data.js"></script>
-<script src="../../assets/petit.js"></script>
+<script src="petit-data.js?v=3"></script>
+<script src="joubun.js?v=3"></script>
+<script src="../../assets/petit.js?v=3"></script>
 <script src="../../assets/scene.js" defer></script>
 </body>
 </html>

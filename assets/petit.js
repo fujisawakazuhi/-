@@ -8,6 +8,8 @@
      ox                   : { id, t, f, q, ans:true|false, e, c? }
      erabu                : { id, t, f, q, ch:[…], ans:正解の番号, e, c? }
    文中の **…** は強調、改行は \n。
+   どのカードにも j:["114-2", "民:423の6", …] で参照条文を付けられる（書き方は scripts/build_joubun.py）。
+   条文の本文は window.PETIT_JOUBUN（joubun.js。e-Gov から自動生成）から引く。無ければ表示しないだけ。
 
    記録（覚えた度合い・XP・今日の問題数・設定）はこの端末の localStorage にだけ保存する。
    通信なし。
@@ -105,6 +107,64 @@
     if (label) b.setAttribute("aria-label", label);
     b.addEventListener("click", fn);
     return b;
+  }
+
+  /* ---------------- 参照条文 ---------------- */
+  var J = window.PETIT_JOUBUN || null;
+  var REF = /^(?:([^:]+):)?(\d+(?:の\d+)*)(?:-(\d+)(?:-(柱|\d+(?:の\d+)*)(?:-([^-]+))?)?)?$/;
+  function zen(n) { return String(n).replace(/\d/g, function (d) { return "０１２３４５６７８９".charAt(+d); }); }
+  function numLabel(n, unit) {          /* "423の6" → "423条の6"、"2の2" → "2号の2" */
+    var p = String(n).split("の");
+    return p[0] + unit + (p.length > 1 ? "の" + p.slice(1).join("の") : "");
+  }
+  function lawLine(t, s, cls) {
+    return '<div class="' + cls + '">' + (t ? '<span class="pt-lno">' + esc(t) + "</span>" : "") + esc(s) + "</div>";
+  }
+  function itemsHtml(its, onlyItem, onlySub) {
+    var h = "";
+    its.forEach(function (it) {
+      if (onlyItem && it.n !== onlyItem) return;
+      h += lawLine(it.t, it.s, "pt-li");
+      (it.u || []).forEach(function (u) { if (!onlySub || u.t === onlySub) h += lawLine(u.t, u.s, "pt-lu"); });
+    });
+    return h;
+  }
+  function refHtml(ref) {
+    var m = REF.exec(ref);
+    if (!m) return "";
+    var lk = m[1] || "", law = J.laws[lk], art = J.arts[(lk ? lk + ":" : "") + m[2]];
+    if (!law || !art) return "";
+    var label = law.n + numLabel(m[2], "条"), body = "";
+    if (!m[3]) {                         /* 条全体 */
+      art.p.forEach(function (p, k) {
+        body += lawLine(k ? zen(p.n) : "", p.s, "pt-lp") + itemsHtml(p.i || []);
+      });
+    } else {
+      var p = art.p.filter(function (x) { return x.n === m[3]; })[0];
+      if (!p) return "";
+      if (art.np > 1) label += (/\d$/.test(label) ? "第" : "") + m[3] + "項";
+      body += lawLine("", p.s, "pt-lp");
+      if (m[4] === "柱") {
+        label += "柱書";
+      } else if (m[4]) {
+        var key = m[4].replace(/の/g, "_");
+        if (!(p.i || []).some(function (x) { return x.n === key; })) return "";
+        label += numLabel(m[4], "号") + (m[5] || "");
+        body += itemsHtml(p.i, key, m[5]);
+      } else {
+        body += itemsHtml(p.i || []);
+      }
+    }
+    return '<div class="pt-lref"><div class="pt-lh"><b>' + esc(label) + "</b>" +
+      (art.c ? "（" + esc(art.c) + "）" : "") + "</div>" + body + "</div>";
+  }
+  function lawBox(c) {
+    if (!J || !c.j || !c.j.length) return "";
+    var h = "";
+    c.j.forEach(function (r) { h += refHtml(r); });
+    if (!h) return "";
+    return '<div class="pt-law"><div class="pt-law-h">📖 参照条文</div>' + h +
+      '<div class="pt-law-src">e-Gov法令検索の現行法（' + esc(J.asof) + " 取得）</div></div>";
   }
 
   /* ---------------- 出題 ---------------- */
@@ -209,6 +269,7 @@
       h += fmt(c.a);
     }
     if (c.c) h += '<span class="pt-cite">' + fmt(c.c) + "</span>";
+    h += lawBox(c);
     elA.innerHTML = h;
     elA.hidden = false;
     elHint.textContent = "どれくらい言えた？";
@@ -255,6 +316,7 @@
     h += "</ul>";
     h += fmt(c.e);
     if (c.c) h += '<span class="pt-cite">' + fmt(c.c) + "</span>";
+    h += lawBox(c);
     elA.innerHTML = h;
     elA.hidden = false;
     elHint.textContent = "";
