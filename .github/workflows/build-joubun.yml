@@ -1,12 +1,13 @@
-name: Build minso reference articles
+name: Build petit reference articles
 
-# 民訴プチ勉強カードの「参照条文」（shiho/minso/joubun.js）を e-Gov から生成する。
+# プチ勉強カードの「参照条文」（shiho/<科目>/joubun.js）を e-Gov から生成する。
 # カードを追加・変更したとき（petit-data.js の push）と、毎週の法令改正チェックで動く。
 on:
   push:
     branches: [main]
     paths:
       - 'shiho/minso/petit-data.js'
+      - 'shiho/kaisha/petit-data.js'
       - 'scripts/build_joubun.py'
   schedule:
     # 毎週月曜 JST 07:17（変化がなければコミットされない）
@@ -33,11 +34,11 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add shiho/minso/joubun.js
+          git add shiho/*/joubun.js
           if git diff --cached --quiet; then
             echo "No change"
           else
-            git commit -m "Update minso reference articles"
+            git commit -m "Update petit reference articles"
             for i in 1 2 3; do
               git push && break
               git pull --rebase origin main

@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""民訴プチ勉強カードの「参照条文」データ生成（e-Gov 法令API）
+"""プチ勉強カードの「参照条文」データ生成（e-Gov 法令API）
 
-shiho/minso/petit-data.js の各カードの j: [...]（参照条文）を集め、
-該当する条文を e-Gov から取得して shiho/minso/joubun.js に書き出す。
+科目ごとの petit-data.js（SUBJECTS）から各カードの j: [...]（参照条文）を集め、
+該当する条文を e-Gov から取得して、同じフォルダの joubun.js に書き出す。
 取得・整形は scripts/build_sandan.py の関数を使う。
 
-参照の書き方（j の各要素）
-  "114"          民事訴訟法114条（全体）
+参照の書き方（j の各要素。科目ごとの既定の法令は SUBJECTS の "" を参照）
+  "114"          既定の法令の114条（全体）
   "114-2"        114条2項
   "115-1-3"      115条1項3号
   "338-1-柱"     338条1項柱書（号を除いた本文だけ）
   "220-1-4-ニ"   220条1項4号ニ
   "381の2-1"     381条の2第1項
-  "民:423の6"    民訴以外は「略称:」を付ける（略称は LAWS を参照）
+  "民:423の6"    既定以外の法令は「略称:」を付ける（略称は SUBJECTS を参照）
 
 内容に変化がなければファイルは書き換えない。
 参照先の条・項・号が見つからないときは何も書かずに失敗する（カードの書き間違いや改正での条ずれに気づくため）。
@@ -23,33 +23,53 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 import build_sandan as B  # noqa: E402  e-Gov の取得と本文整形を共用
 
-DATA = os.path.join(ROOT, "shiho", "minso", "petit-data.js")
-OUT = os.path.join(ROOT, "shiho", "minso", "joubun.js")
-
-# 略称: (表示名, 法令名, 法令ID)
+# 法令: キー → (表示名, 法令名, 法令ID)
 LAWS = {
-    "":   ("民訴", "民事訴訟法", "408AC0000000109"),
-    "民": ("民法", "民法", "129AC0000000089"),
-    "裁": ("裁判所法", "裁判所法", "322AC0000000059"),
-    "仲": ("仲裁法", "仲裁法", "415AC0000000138"),
-    "執": ("民執", "民事執行法", "354AC0000000004"),
-    "費": ("民訴費用法", "民事訴訟費用等に関する法律", "346AC0000000040"),
-    "信": ("信託法", "信託法", "418AC0000000108"),
-    "借": ("借地借家法", "借地借家法", "403AC0000000090"),
+    "minso": ("民訴", "民事訴訟法", "408AC0000000109"),
+    "kaisha": ("会社法", "会社法", "417AC0000000086"),
+    "minpo": ("民法", "民法", "129AC0000000089"),
+    "saibansho": ("裁判所法", "裁判所法", "322AC0000000059"),
+    "chusai": ("仲裁法", "仲裁法", "415AC0000000138"),
+    "minshitsu": ("民執", "民事執行法", "354AC0000000004"),
+    "hiyo": ("民訴費用法", "民事訴訟費用等に関する法律", "346AC0000000040"),
+    "shintaku": ("信託法", "信託法", "418AC0000000108"),
+    "shakuchi": ("借地借家法", "借地借家法", "403AC0000000090"),
+}
+# 科目: フォルダ → {略称: 法令キー}（"" がその科目の既定の法令）
+SUBJECTS = {
+    "shiho/minso": {"": "minso", "民": "minpo", "裁": "saibansho", "仲": "chusai",
+                    "執": "minshitsu", "費": "hiyo", "信": "shintaku", "借": "shakuchi"},
+    "shiho/kaisha": {"": "kaisha", "民": "minpo", "民訴": "minso"},
 }
 REF = re.compile(r"^(?:(?P<law>[^:]+):)?(?P<art>\d+(?:の\d+)*)"
                  r"(?:-(?P<para>\d+)(?:-(?P<item>柱|\d+(?:の\d+)*)(?:-(?P<sub>[ァ-ヶ]+))?)?)?$")
 JST = datetime.timezone(datetime.timedelta(hours=9))
-HEAD = ("/* 民訴プチ勉強の参照条文データ（自動生成：scripts/build_joubun.py）。手で編集しないこと。\n"
+HEAD = ("/* プチ勉強の参照条文データ（自動生成：scripts/build_joubun.py）。手で編集しないこと。\n"
         "   出典：e-Gov法令検索 https://laws.e-gov.go.jp/ */\n")
 
+_cache = {}
 
-def refs_in_data():
-    src = open(DATA, encoding="utf-8").read()
+
+def law_articles(key):
+    """法令キー → (条番号 → Article要素, 改正情報)。同じ法令は一度だけ取得する"""
+    if key not in _cache:
+        short, title, law_id = LAWS[key]
+        print(f"[{title}] {law_id}")
+        law_el, meta = B.fetch_law(law_id)
+        body = law_el.find(".//MainProvision")
+        ri = (meta or {}).get("revision_info") or {}
+        _cache[key] = ({a.get("Num"): a for a in body.iter("Article")},
+                       {"rev": ri.get("amendment_law_num") or "",
+                        "enf": (ri.get("amendment_enforcement_date") or "")[:10]})
+    return _cache[key]
+
+
+def refs_in(data_path):
+    src = open(data_path, encoding="utf-8").read()
     refs = []
     for m in re.finditer(r"\bj:\s*\[([^\]]*)\]", src):
         refs += re.findall(r'"([^"]+)"', m.group(1))
-    return refs
+    return sorted(set(refs))
 
 
 def caption(a):
@@ -59,14 +79,18 @@ def caption(a):
 
 def art_data(a, keep):
     """条を {c: 見出し, np: 項の数, p: [{n, s, i: [{n, t, s, u: [...]}]}]} にする。
-    keep が集合ならその項だけ残す（None なら全部）。"""
+    keep: None なら条全体。{項番号: None（号すべて）| 号番号の集合} ならその項・号だけ残す。"""
     paras = []
     allp = a.findall("Paragraph")
     for p in allp:
-        if keep is not None and p.get("Num") not in keep:
+        pn = p.get("Num")
+        if keep is not None and pn not in keep:
             continue
+        only = None if keep is None else keep[pn]
         items = []
         for it in p.findall("Item"):
+            if only is not None and it.get("Num") not in only:
+                continue
             d = {"n": it.get("Num"), "t": B.text_of(it.find("ItemTitle")),
                  "s": B.sent_text(it.find("ItemSentence"))}
             subs = [{"n": s.get("Num"), "t": B.text_of(s.find("Subitem1Title")),
@@ -74,7 +98,7 @@ def art_data(a, keep):
             if subs:
                 d["u"] = subs
             items.append(d)
-        d = {"n": p.get("Num"), "s": B.sent_text(p.find("ParagraphSentence"))}
+        d = {"n": pn, "s": B.sent_text(p.find("ParagraphSentence"))}
         if items:
             d["i"] = items
         paras.append(d)
@@ -99,9 +123,61 @@ def check(ref, m, a):
     return None
 
 
-def load_old():
+def build(folder, prefixes):
+    """科目1つ分のデータ（dict）を作る。問題があれば (None, [エラー]) を返す"""
+    refs = refs_in(os.path.join(ROOT, folder, "petit-data.js"))
+    print(f"== {folder}: refs {len(refs)}")
+    keep, bad = {}, []   # keep[略称][条] = None（条全体）| {項: None（号すべて）| set(号)}
+    for r in refs:
+        m = REF.match(r)
+        pf = (m.group("law") or "") if m else None
+        if not m or pf not in prefixes:
+            bad.append(f"{r}: 書き方が不正、または略称が未登録")
+            continue
+        arts = keep.setdefault(pf, {})
+        key = m.group("art").replace("の", "_")
+        para, item = m.group("para"), m.group("item")
+        if para is None:
+            arts[key] = None
+            continue
+        if key in arts and arts[key] is None:
+            continue
+        paras = arts.setdefault(key, {})
+        if item is None:
+            paras[para] = None
+        elif item == "柱":
+            paras.setdefault(para, set())
+        else:
+            cur = paras.setdefault(para, set())
+            if cur is not None:
+                cur.add(item.replace("の", "_"))
+
+    data = {"laws": {}, "arts": {}}
+    for pf in sorted(keep):
+        by_num, info = law_articles(prefixes[pf])
+        short, title, law_id = LAWS[prefixes[pf]]
+        data["laws"][pf] = {"n": short, "name": title, "id": law_id, **info}
+        for key, k in sorted(keep[pf].items()):
+            a = by_num.get(key)
+            label = (pf + ":" if pf else "") + key.replace("_", "の")
+            if a is None:
+                bad.append(f"{label}: 条がない")
+                continue
+            data["arts"][label] = art_data(a, k)
+    for r in refs:
+        m = REF.match(r)
+        pf = (m.group("law") or "") if m else None
+        if m and pf in keep:
+            a = law_articles(prefixes[pf])[0].get(m.group("art").replace("の", "_"))
+            msg = a is not None and check(r, m, a)
+            if msg:
+                bad.append(msg)
+    return (None if bad else data), bad
+
+
+def load_old(path):
     try:
-        s = open(OUT, encoding="utf-8").read()
+        s = open(path, encoding="utf-8").read()
     except OSError:
         return None
     m = re.search(r"window\.PETIT_JOUBUN = (\{.*\});\s*$", s, re.S)
@@ -109,63 +185,30 @@ def load_old():
 
 
 def main():
-    refs = sorted(set(refs_in_data()))
-    print("refs:", len(refs))
-    need, bad = {}, []  # need[law][art] = 残す項の集合（None は条全体）
-    for r in refs:
-        m = REF.match(r)
-        if not m or (m.group("law") or "") not in LAWS:
-            bad.append(f"{r}: 書き方が不正")
+    only = sys.argv[1:]
+    failed = False
+    for folder, prefixes in SUBJECTS.items():
+        if only and folder not in only:
             continue
-        arts = need.setdefault(m.group("law") or "", {})
-        key = m.group("art").replace("の", "_")
-        if m.group("para") is None:
-            arts[key] = None
-        elif key not in arts:
-            arts[key] = {m.group("para")}
-        elif arts[key] is not None:
-            arts[key].add(m.group("para"))
-
-    data = {"laws": {}, "arts": {}}
-    for law in sorted(need):
-        short, title, law_id = LAWS[law]
-        print(f"[{title}] {law_id}")
-        law_el, meta = B.fetch_law(law_id)
-        body = law_el.find(".//MainProvision")
-        by_num = {a.get("Num"): a for a in body.iter("Article")}
-        ri = (meta or {}).get("revision_info") or {}
-        data["laws"][law] = {"n": short, "name": title, "id": law_id,
-                             "rev": ri.get("amendment_law_num") or "",
-                             "enf": (ri.get("amendment_enforcement_date") or "")[:10]}
-        for key, keep in sorted(need[law].items()):
-            a = by_num.get(key)
-            if a is None:
-                bad.append(f"{law + ':' if law else ''}{key.replace('_', 'の')}: 条がない")
-                continue
-            data["arts"][(law + ":" if law else "") + key.replace("_", "の")] = art_data(a, keep)
-        for r in refs:
-            m = REF.match(r)
-            if m and (m.group("law") or "") == law:
-                a = by_num.get(m.group("art").replace("の", "_"))
-                msg = a is not None and check(r, m, a)
-                if msg:
-                    bad.append(msg)
-
-    if bad:
-        print("参照条文の指定に問題があります:")
-        for b in bad:
-            print("  -", b)
+        data, bad = build(folder, prefixes)
+        if bad:
+            print("参照条文の指定に問題があります:", folder)
+            for b in bad:
+                print("  -", b)
+            failed = True
+            continue
+        out = os.path.join(ROOT, folder, "joubun.js")
+        old = load_old(out)
+        if old and {k: v for k, v in old.items() if k != "asof"} == data:
+            print("unchanged:", out)
+            continue
+        data["asof"] = datetime.datetime.now(JST).strftime("%Y-%m-%d")
+        with open(out, "w", encoding="utf-8") as f:
+            f.write(HEAD + "window.PETIT_JOUBUN = " +
+                    json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n")
+        print("wrote:", out, os.path.getsize(out), "bytes,", len(data["arts"]), "articles")
+    if failed:
         sys.exit(1)
-
-    old = load_old()
-    if old and {k: v for k, v in old.items() if k != "asof"} == data:
-        print("unchanged:", OUT)
-        return
-    data["asof"] = datetime.datetime.now(JST).strftime("%Y-%m-%d")
-    with open(OUT, "w", encoding="utf-8") as f:
-        f.write(HEAD + "window.PETIT_JOUBUN = " +
-                json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n")
-    print("wrote:", OUT, os.path.getsize(OUT), "bytes,", len(data["arts"]), "articles")
 
 
 if __name__ == "__main__":
