@@ -8,6 +8,7 @@
      ox                   : { id, t, f, q, ans:true|false, e, c? }
      erabu                : { id, t, f, q, ch:[…], ans:正解の番号, e, c? }
    文中の **…** は強調、改行は \n。
+   どのカードにも x:"…" で「💡 解説」（理由・趣旨・関連知識）を付けられる。答えの後に表示する。
    どのカードにも j:["114-2", "民:423の6", …] で参照条文を付けられる（書き方は scripts/build_joubun.py）。
    条文の本文は window.PETIT_JOUBUN（joubun.js。e-Gov から自動生成）から引く。無ければ表示しないだけ。
 
@@ -269,6 +270,7 @@
       h += fmt(c.a);
     }
     if (c.c) h += '<span class="pt-cite">' + fmt(c.c) + "</span>";
+    if (c.x) h += '<div class="pt-x"><span class="pt-x-h">💡 解説</span>' + fmt(c.x) + "</div>";
     h += lawBox(c);
     elA.innerHTML = h;
     elA.hidden = false;
@@ -316,6 +318,7 @@
     h += "</ul>";
     h += fmt(c.e);
     if (c.c) h += '<span class="pt-cite">' + fmt(c.c) + "</span>";
+    if (c.x) h += '<div class="pt-x"><span class="pt-x-h">💡 解説</span>' + fmt(c.x) + "</div>";
     h += lawBox(c);
     elA.innerHTML = h;
     elA.hidden = false;

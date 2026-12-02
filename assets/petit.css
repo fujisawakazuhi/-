@@ -89,6 +89,13 @@
 .pt-chs li.right{border-color:var(--green);color:var(--ink);background:var(--green-soft);font-weight:700}
 .pt-chs li.wrong{border-color:#f4113a;color:#b0123c;text-decoration:line-through}
 
+/* 解説（理由・趣旨・関連知識） */
+.pt-x{
+  margin-top:12px;background:#fffbea;border-left:5px solid var(--gold);
+  padding:8px 12px 10px;font-size:14px;line-height:1.9;color:var(--ink);
+}
+.pt-x-h{display:block;font-family:var(--dot);font-size:12px;letter-spacing:1px;color:#8a6d00;margin-bottom:2px}
+
 /* 参照条文（e-Gov の現行条文。shiho.css の .stat と同じ見た目） */
 .pt-law{
   margin-top:12px;background:#f4f6fb;border:2px dashed #98a3c0;
