@@ -1,6 +1,6 @@
 {
- "updated": "2026-12-04 15:08",
- "updated_iso": "2026-12-04T15:08:51.669912+09:00",
+ "updated": "2026-12-04 23:58",
+ "updated_iso": "2026-12-04T23:58:44.354911+09:00",
  "currencies": [
   "USD",
   "EUR",
@@ -64,7 +64,7 @@
      "ttb": 0.12050000000000001
     }
    },
-   "fetched": "2026-12-04 15:08"
+   "fetched": "2026-12-04 23:58"
   },
   "smbc": {
    "rates": {
@@ -91,7 +91,7 @@
      "ttb": 23.87
     }
    },
-   "fetched": "2026-12-04 15:08"
+   "fetched": "2026-12-04 23:58"
   },
   "wise": {
    "rates": {
@@ -117,8 +117,10 @@
      "mid": 0.006126351090153545
     }
    },
-   "fetched": "2026-12-04 15:08"
+   "fetched": "2026-12-04 23:58"
   }
  },
- "errors": {}
+ "errors": {
+  "mizuho": "https://www.mizuhobank.co.jp/market/index.html: browser parsed 0 rows"
+ }
 }
