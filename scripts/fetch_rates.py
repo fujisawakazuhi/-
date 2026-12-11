@@ -230,6 +230,10 @@ def parse_mizuho_text(text):
         if tts is not None and ttb is not None and tts > ttb:
             rates[ccy] = {"tts": tts, "ttb": ttb}
             print("mizuho row", ccy, slots, "-> tts", tts, "ttb", ttb)
+        elif tts is not None and ttb is None and vals[2] is not None:
+            # TTSのみ公表（例: PHP は仲値とTTSだけ）。仲値の存在で列ずれでないことを確認
+            rates[ccy] = {"tts": tts}
+            print("mizuho row (TTS only)", ccy, slots, "-> tts", tts)
         else:
             print("mizuho row skipped (no TTS/TTB published)", ccy, slots)
     # 「ご参考」セクション: 参考相場（単一値）。例: "> TWD 新台湾ドル 5.05 円"
