@@ -34,12 +34,29 @@ LAWS = {
     "hiyo": ("民訴費用法", "民事訴訟費用等に関する法律", "346AC0000000040"),
     "shintaku": ("信託法", "信託法", "418AC0000000108"),
     "shakuchi": ("借地借家法", "借地借家法", "403AC0000000090"),
+    "kenpo": ("憲法", "日本国憲法", "321CONSTITUTION"),
+    "keiho": ("刑法", "刑法", "140AC0000000045"),
+    "keiso": ("刑訴", "刑事訴訟法", "323AC0000000131"),
+    "gyoso": ("行訴法", "行政事件訴訟法", "337AC0000000139"),
+    "gyotetsu": ("行手法", "行政手続法", "405AC0000000088"),
+    "gyoshin": ("行審法", "行政不服審査法", "426AC0000000068"),
+    "kokubai": ("国賠法", "国家賠償法", "322AC0000000125"),
+    "daishikko": ("代執行法", "行政代執行法", "323AC0000000043"),
+    "shoho": ("商法", "商法", "132AC0000000048"),
+    "tegata": ("手形法", "手形法", "307AC0000000020"),
+    "kogitte": ("小切手法", "小切手法", "308AC0000000057"),
 }
 # 科目: フォルダ → {略称: 法令キー}（"" がその科目の既定の法令）
 SUBJECTS = {
     "shiho/minso": {"": "minso", "民": "minpo", "裁": "saibansho", "仲": "chusai",
                     "執": "minshitsu", "費": "hiyo", "信": "shintaku", "借": "shakuchi"},
-    "shiho/kaisha": {"": "kaisha", "民": "minpo", "民訴": "minso"},
+    "shiho/kaisha": {"": "kaisha", "民": "minpo", "民訴": "minso", "商": "shoho", "手": "tegata", "小": "kogitte"},
+    "shiho/kenpo": {"": "kenpo", "国賠": "kokubai", "刑訴": "keiso", "民": "minpo", "刑": "keiho", "行訴": "gyoso"},
+    "shiho/minpo": {"": "minpo", "借": "shakuchi", "民訴": "minso"},
+    "shiho/keiho": {"": "keiho", "刑訴": "keiso"},
+    "shiho/keiso": {"": "keiso", "憲": "kenpo", "刑": "keiho"},
+    "shiho/gyosei": {"": "gyoso", "行手": "gyotetsu", "行審": "gyoshin", "国賠": "kokubai",
+                     "憲": "kenpo", "代執": "daishikko", "民": "minpo"},
 }
 REF = re.compile(r"^(?:(?P<law>[^:]+):)?(?P<art>\d+(?:の\d+)*)"
                  r"(?:-(?P<para>\d+)(?:-(?P<item>柱|\d+(?:の\d+)*)(?:-(?P<sub>[ァ-ヶ]+))?)?)?$")
@@ -125,7 +142,11 @@ def check(ref, m, a):
 
 def build(folder, prefixes):
     """科目1つ分のデータ（dict）を作る。問題があれば (None, [エラー]) を返す"""
-    refs = refs_in(os.path.join(ROOT, folder, "petit-data.js"))
+    data_path = os.path.join(ROOT, folder, "petit-data.js")
+    if not os.path.exists(data_path):
+        print(f"== {folder}: petit-data.js がないので飛ばす")
+        return False, []
+    refs = refs_in(data_path)
     print(f"== {folder}: refs {len(refs)}")
     keep, bad = {}, []   # keep[略称][条] = None（条全体）| {項: None（号すべて）| set(号)}
     for r in refs:
@@ -191,6 +212,8 @@ def main():
         if only and folder not in only:
             continue
         data, bad = build(folder, prefixes)
+        if data is False:
+            continue
         if bad:
             print("参照条文の指定に問題があります:", folder)
             for b in bad:

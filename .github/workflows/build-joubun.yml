@@ -6,8 +6,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'shiho/minso/petit-data.js'
-      - 'shiho/kaisha/petit-data.js'
+      - 'shiho/*/petit-data.js'
       - 'scripts/build_joubun.py'
   schedule:
     # 毎週月曜 JST 07:17（変化がなければコミットされない）
