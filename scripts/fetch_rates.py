@@ -1,31 +1,46 @@
 #!/usr/bin/env python3
-"""銀行TTS/TTBレート取得スクリプト（GitHub Actionsで定期実行）。
+"""為替レート取得スクリプト（GitHub Actionsで定期実行）。
 
-みずほ・三菱UFJ（MURC）・三井住友・Wise（中値）から対円レートを取得し、
+みずほ・三菱UFJ（MURC）・三井住友の公表TTS/TTB、SBIレミットの送金レート、
+Wiseの中値と「TTS相当」（中値＋変動手数料）を取得し、
 tools/bankrate/rates.json に書き出す。部分的な取得失敗があっても
 取れた分だけで JSON を更新し（失敗ソースは前回値を維持）、exit 0 で終える。
+
+あわせて日次の履歴（tools/bankrate/history/YYYY.json と history.csv）を更新する。
+履歴は「レートの基準日（asof）」ごとに、その日の最新値で上書きする。
 """
-import json, re, sys, datetime, gzip, urllib.request
+import csv, io, json, os, re, sys, datetime, gzip, urllib.request
 
 OUT = "tools/bankrate/rates.json"
-CCYS = ["USD", "EUR", "GBP", "CNY", "TWD", "KRW", "VND"]
+HIST_DIR = "tools/bankrate/history"
+CSV_OUT = "tools/bankrate/history.csv"
+CCYS = ["USD", "EUR", "GBP", "CNY", "TWD", "KRW", "VND", "IDR", "PHP"]
+PROVIDERS = ("mizuho", "mufg", "smbc", "sbi", "wise")
+JST = datetime.timezone(datetime.timedelta(hours=9))
 JPNAME = {
     "米ドル": "USD", "ユーロ": "EUR", "英ポンド": "GBP",
     "中国人民元": "CNY", "人民元": "CNY",
     "台湾ドル": "TWD", "ニュー台湾ドル": "TWD", "新台湾ドル": "TWD",
     "韓国ウォン": "KRW", "ウォン": "KRW",
     "ベトナムドン": "VND", "ドン": "VND",
+    "インドネシアルピア": "IDR", "インドネシア・ルピア": "IDR", "ルピア": "IDR",
+    "フィリピンペソ": "PHP", "フィリピン・ペソ": "PHP",
 }
 ENNAME = {
     "Taiwan": "TWD", "New Taiwan": "TWD",
     "Vietnam": "VND", "Viet Nam": "VND", "Vietnamese": "VND",
     "Korean": "KRW", "Korea": "KRW",
+    "Indonesia": "IDR", "Philippine": "PHP",
 }
 # 対円の常識的な per-1 レンジ（単位の自動判定に使う）
 SANE = {
     "USD": (60, 400), "EUR": (80, 400), "GBP": (100, 500),
     "CNY": (10, 60), "TWD": (2, 15), "KRW": (0.03, 0.4), "VND": (0.002, 0.02),
+    "IDR": (0.004, 0.025), "PHP": (1.2, 5),
 }
+# 表示・CSVでの通貨単位（100通貨あたりで示す通貨）
+UNIT = {"KRW": 100, "VND": 100, "IDR": 100}
+JPNAME_PROV = {"mizuho": "みずほ", "mufg": "三菱UFJ", "smbc": "三井住友", "sbi": "SBIレミット", "wise": "Wise"}
 HDRS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,text/csv,application/json;q=0.8,*/*;q=0.7",
@@ -35,10 +50,12 @@ HDRS = {
 }
 
 
-def fetch(url, timeout=25, referer=None):
+def fetch(url, timeout=25, referer=None, accept=None):
     h = dict(HDRS)
     if referer:
         h["Referer"] = referer
+    if accept:
+        h["Accept"] = accept
     req = urllib.request.Request(url, headers=h)
     with urllib.request.urlopen(req, timeout=timeout) as r:
         raw = r.read()
@@ -51,8 +68,8 @@ def fetch(url, timeout=25, referer=None):
 _PW = {"ctx": None, "pw": None, "browser": None}
 
 
-def browser_page(url, wait_ms=2500, pre_url=None):
-    """Chromiumでページを開き (html, innerText) を返す。ボット対策サイト用。"""
+def new_page():
+    """共有ブラウザコンテキストに新しいタブを開く（初回はChromiumを起動）。"""
     if _PW["ctx"] is None:
         from playwright.sync_api import sync_playwright
         _PW["pw"] = sync_playwright().start()
@@ -60,7 +77,12 @@ def browser_page(url, wait_ms=2500, pre_url=None):
         _PW["ctx"] = _PW["browser"].new_context(
             locale="ja-JP", user_agent=HDRS["User-Agent"],
             viewport={"width": 1280, "height": 900})
-    page = _PW["ctx"].new_page()
+    return _PW["ctx"].new_page()
+
+
+def browser_page(url, wait_ms=2500, pre_url=None):
+    """Chromiumでページを開き (html, innerText) を返す。ボット対策サイト用。"""
+    page = new_page()
     try:
         if pre_url:
             try:
@@ -79,9 +101,7 @@ def browser_page(url, wait_ms=2500, pre_url=None):
 
 def browser_links(url):
     """ページ内の全リンク (href, text) を返す。"""
-    if _PW["ctx"] is None:
-        browser_page("about:blank", wait_ms=0)
-    page = _PW["ctx"].new_page()
+    page = new_page()
     try:
         page.goto(url, wait_until="domcontentloaded", timeout=30000)
         page.wait_for_timeout(2000)
@@ -150,8 +170,11 @@ def parse_pair(ccy, nums):
     return (max(a, b), min(a, b))
 
 
+CCY_RE = re.compile(r"\b(" + "|".join(CCYS) + r")\b")
+
+
 def ccy_of(text):
-    m = re.search(r"\b(USD|EUR|GBP|CNY|TWD|KRW|VND)\b", text)
+    m = CCY_RE.search(text)
     if m:
         return m.group(1), text[m.end():]
     for jp, code in JPNAME.items():
@@ -225,11 +248,32 @@ def parse_mizuho_text(text):
     return rates
 
 
-def get_mizuho(out, errors):
+def guess_asof(hour):
+    """基準日が取れないソース用：JSTでhour時以降なら今日、それ以前は不明(None)。"""
+    now = datetime.datetime.now(JST)
+    return now.strftime("%Y-%m-%d") if now.hour >= hour else None
+
+
+def page_date(text, max_back=10):
+    """ページ本文から「直近の日付」を探す（2026年12月11日 / 2026/12/11 / 2026.12.11）。"""
+    today = datetime.datetime.now(JST).date()
+    best = None
+    for y, m, d in re.findall(r"(20\d\d)\s*[年/.\-]\s*(\d{1,2})\s*[月/.\-]\s*(\d{1,2})", text):
+        try:
+            dt = datetime.date(int(y), int(m), int(d))
+        except ValueError:
+            continue
+        if 0 <= (today - dt).days <= max_back and (best is None or dt > best):
+            best = dt
+    return best.isoformat() if best else None
+
+
+def get_mizuho(out, errors, meta):
     last = None
     # 0) 公表PDF（日付入りURLが予測可能）
-    today = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9)))
+    today = datetime.datetime.now(JST)
     ymd = today.strftime("%y%m%d")
+    dated = today.strftime("%Y-%m-%d")
     pdf_urls = [
         f"https://www.mizuhobank.co.jp/market/historical/backnumber_b/pdf/fx-quotation{ymd}.pdf",
         "https://www.mizuhobank.co.jp/market/pdf/fx-quotation.pdf",
@@ -247,6 +291,7 @@ def get_mizuho(out, errors):
             if rates:
                 print("mizuho pdf parsed:", rates)
                 out["mizuho"] = rates
+                meta["mizuho"] = {"asof": dated if ymd in url else guess_asof(10)}
                 return
             last = f"{url}: pdf parsed 0 rows"
         except Exception as e:
@@ -266,6 +311,7 @@ def get_mizuho(out, errors):
             if len(rates) >= 2:
                 print("mizuho via reader parsed:", rates)
                 out["mizuho"] = rates
+                meta["mizuho"] = {"asof": dated if ymd in target else guess_asof(10)}
                 return
             last = f"reader {target}: parsed {len(rates)}"
         except Exception as e:
@@ -292,6 +338,7 @@ def get_mizuho(out, errors):
             if rates:
                 print("mizuho via urllib", url, rates)
                 out["mizuho"] = rates
+                meta["mizuho"] = {"asof": page_date(text) or guess_asof(10)}
                 return
             last = f"{url}: parsed 0 rows"
         except Exception as e:
@@ -312,6 +359,7 @@ def get_mizuho(out, errors):
                 print("mizuho text head:", " / ".join(text.splitlines()[:12])[:400])
             if rates:
                 out["mizuho"] = rates
+                meta["mizuho"] = {"asof": page_date(text) or guess_asof(10)}
                 return
             last = f"{url}: browser parsed 0 rows"
         except Exception as e:
@@ -320,7 +368,9 @@ def get_mizuho(out, errors):
     errors["mizuho"] = last or "no candidate worked"
 
 
-def get_mufg(out, errors):
+def get_mufg(out, errors, meta):
+    """MURC 対顧客電信相場。行末の注記: *1=100通貨単位 / *2=TTBは参考相場 /
+    *3=参考相場・100通貨単位（IDR） / *4=オフショア人民元。注記の数字を値と誤読しないよう除去する。"""
     try:
         raw = fetch("https://www.murc-kawasesouba.jp/fx/index.php")
         text = decode_jp(raw)
@@ -335,16 +385,28 @@ def get_mufg(out, errors):
                 continue
             if ccy in rates:
                 continue
+            marks = set(re.findall(r"\*\s*(\d)", tail))
+            tail = re.sub(r"\*\s*\d", " ", tail)
             nums = floats_in(tail)
             pair = parse_pair(ccy, nums[:2]) if len(nums) >= 2 else None
             if pair:
-                rates[ccy] = {"tts": pair[0], "ttb": pair[1]}
-                print("murc", ccy, pair, "raw:", plain[:110])
+                entry = {"tts": pair[0], "ttb": pair[1]}
+                if "3" in marks:
+                    entry["is_ref"] = True       # 売買とも参考相場
+                elif "2" in marks:
+                    entry["ttb_is_ref"] = True   # TTBのみ参考相場
+                rates[ccy] = entry
+                print("murc", ccy, pair, sorted(marks), "raw:", plain[:110])
         missing = [c for c in CCYS if c not in rates]
         if missing:
             print("murc missing:", missing)
         if rates:
             out["mufg"] = rates
+            plain_all = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", text, flags=re.S | re.I)
+            plain_all = re.sub(r"<[^>]+>", " ", plain_all)
+            asof = page_date(plain_all)
+            print("murc page date:", asof)
+            meta["mufg"] = {"asof": asof or guess_asof(11)}
         else:
             errors["mufg"] = "parse: no rows matched"
     except Exception as e:
@@ -395,12 +457,11 @@ def parse_smbc_pdf(text):
     return rates
 
 
-def get_smbc(out, errors):
+def get_smbc(out, errors, meta):
     last = None
     # 0) 公示相場PDF（日付入りURL・IP制限なし）
-    jst = datetime.timezone(datetime.timedelta(hours=9))
     for back in range(0, 6):
-        d = (datetime.datetime.now(jst) - datetime.timedelta(days=back)).strftime("%Y%m%d")
+        d = (datetime.datetime.now(JST) - datetime.timedelta(days=back)).strftime("%Y%m%d")
         pdf_url = f"https://www.smbc.co.jp/market/backnumber/fixing/pdf_daily/now/fixing{d}{d}.pdf"
         try:
             raw = fetch(pdf_url, timeout=30)
@@ -411,6 +472,7 @@ def get_smbc(out, errors):
             if len(rates) >= 3:
                 print("smbc via fixing pdf", d, sorted(rates))
                 out["smbc"] = rates
+                meta["smbc"] = {"asof": f"{d[:4]}-{d[4:6]}-{d[6:]}"}
                 return
             last = f"{pdf_url}: parsed {len(rates)}"
         except Exception as e:
@@ -444,6 +506,7 @@ def get_smbc(out, errors):
                 print("smbc text head:", " / ".join(text.splitlines()[:10])[:300])
             if len(rates) >= 2:
                 out["smbc"] = rates
+                meta["smbc"] = {"asof": page_date(text) or guess_asof(10)}
                 return
             last = f"{url}: parsed {len(rates)} rows"
         except Exception as e:
@@ -452,34 +515,148 @@ def get_smbc(out, errors):
     errors["smbc"] = last or "no candidate worked"
 
 
-def get_wise(out, errors):
+SBI_URL = "https://www.remit.co.jp/kaigaisoukin/exchangeratecommission/exchange/"
+# 通貨切替後、hidden input[name=json] がAjax応答で書き換わるのを待つ
+_SBI_WAIT_JS = """(old) => {
+  const el = document.querySelector('.form-exchange [name="json"]');
+  return !!el && !!el.value && el.value !== old && !document.querySelector('.form-exchange .loading');
+}"""
+
+
+def get_sbi(out, errors, meta):
+    """SBIレミットの為替レート（送金時の適用レート。手数料は別建ての定額）。
+
+    為替レートページのフォームは hidden input[name=json] に
+    {"last_update": "...", "rate": <1円あたりの外貨額>, "rates": {...}} を持ち、
+    通貨セレクトを切り替えるとAjaxで同じ形のJSONに置き換わる。
+    表示文言（例 "100JPY = 0.6187USD"）は桁を切り捨てているため、JSONの rate を使う。"""
+    page = None
+    try:
+        page = new_page()
+        page.goto(SBI_URL, wait_until="domcontentloaded", timeout=45000)
+        page.wait_for_selector('.form-exchange [name="json"]', state="attached", timeout=20000)
+        page.wait_for_timeout(1500)
+        opts = page.eval_on_selector_all('select[name="currency"] option', "els=>els.map(e=>e.value)")
+        print("sbi options:", opts)
+        rates, stamps = {}, []
+        for ccy in CCYS:
+            if ccy not in opts:
+                continue
+            try:
+                cur = page.eval_on_selector('select[name="currency"]', "e=>e.value")
+                old = page.eval_on_selector('.form-exchange [name="json"]', "e=>e.value")
+                if cur != ccy:
+                    page.select_option('select[name="currency"]', ccy)
+                    page.wait_for_function(_SBI_WAIT_JS, arg=old, timeout=20000)
+                    page.wait_for_timeout(300)
+                j = json.loads(page.eval_on_selector('.form-exchange [name="json"]', "e=>e.value"))
+                per_jpy = float(j["rate"])            # 1円 → 外貨
+                v = 1.0 / per_jpy                     # 外貨1単位あたりの円
+                lo, hi = SANE[ccy]
+                shown = page.inner_text('[data-text="rate"]')
+                print("sbi", ccy, "rate", per_jpy, "->", round(v, 6), "| shown:", shown, "| last_update:", j.get("last_update"))
+                if not (lo <= v <= hi):
+                    print("sbi out of range", ccy, v)
+                    continue
+                # 表示文言との突き合わせ（意味が変わっていないかの安全確認）
+                m = re.search(r"([\d.]+)\s*JPY\s*=\s*([\d.]+)\s*" + ccy, shown.replace(",", ""))
+                if m and float(m.group(2)) > 0:
+                    vt = float(m.group(1)) / float(m.group(2))
+                    if abs(vt - v) / v > 0.01:
+                        print("sbi shown/json mismatch", ccy, vt, v)
+                        continue
+                rates[ccy] = {"tts": v}
+                if j.get("last_update"):
+                    stamps.append(str(j["last_update"]))
+            except Exception as e:
+                print("sbi fail", ccy, repr(e)[:200])
+        if len(rates) >= 2:
+            out["sbi"] = rates
+            lu = max(stamps) if stamps else None
+            m = re.match(r"(\d{4})[-/](\d{2})[-/](\d{2})[ T](\d{2}):(\d{2})", lu or "")
+            info = {"asof": guess_asof(0)}
+            if m:
+                info = {"asof": f"{m.group(1)}-{m.group(2)}-{m.group(3)}",
+                        "asof_time": f"{m.group(1)}-{m.group(2)}-{m.group(3)} {m.group(4)}:{m.group(5)}"}
+            meta["sbi"] = info
+        else:
+            errors["sbi"] = f"parsed {len(rates)} currencies"
+    except Exception as e:
+        errors["sbi"] = repr(e)[:300]
+    finally:
+        if page is not None:
+            try:
+                page.close()
+            except Exception:
+                pass
+
+
+WISE_SEND = 100000  # 手数料率を求める試算額（円）
+WISE_PAYOUT_PREF = ("BANK_TRANSFER", "DIRECT_DEBIT", "SWIFT", "BALANCE")
+
+
+def wise_price(ccy):
+    """Wiseの料金API（ログイン不要）から、銀行振込で入金→相手の銀行口座へ送金する場合の
+    中値・変動手数料・固定手数料を返す。"""
+    url = ("https://wise.com/gateway/v1/price?sourceAmount=%d&sourceCurrency=JPY"
+           "&targetCurrency=%s&profileType=PERSONAL" % (WISE_SEND, ccy))
+    arr = json.loads(fetch(url, timeout=20, accept="application/json").decode("utf-8"))
+    for want in WISE_PAYOUT_PREF:
+        for o in arr:
+            if o.get("payInMethod") == "BANK_TRANSFER" and o.get("payOutMethod") == want:
+                return o
+    return None
+
+
+def get_wise(out, errors, meta):
+    """Wise：中値（mid）と「TTS相当」（tts）。
+
+    Wiseは中値で両替し、手数料を「変動%＋固定額」で別途取る。
+    TTS相当＝変動手数料だけを為替レートに織り込んだ実効レート（円/外貨）。
+    固定手数料は銀行の送金手数料と同様にレートに含めない（fee_flatとして記録）。
+      受取額 = (送金額 − 固定 − 変動) × 中値(外貨/円)
+      → TTS相当 = 中値(円/外貨) × (送金額 − 固定) / (送金額 − 固定 − 変動)"""
     rates = {}
     last = None
     for ccy in CCYS:
-        got = False
-        # 実ブラウザで通貨コンバータページを開き中値を抽出
+        entry = {}
         try:
-            url = f"https://wise.com/ja/currency-converter/{ccy.lower()}-to-jpy-rate"
-            html, text = browser_page(url, wait_ms=3500)
-            m = (re.search(r'1\s*' + ccy + r'\s*=\s*([\d,.]+)\s*JPY', text)
-                 or re.search(r'"rate"\s*:\s*([\d.]+)', html))
-            if m:
-                v = float(m.group(1).replace(",", ""))
-                v = normalize(ccy, v)
-                if v:
-                    rates[ccy] = {"mid": v}
-                    got = True
-                    print("wise", ccy, v)
+            o = wise_price(ccy)
+            if o and o.get("midRate"):
+                mid = 1.0 / float(o["midRate"])
+                src = float(o.get("sourceAmount") or WISE_SEND)
+                flat = float(o.get("flatFee") or 0)
+                var = float(o.get("variableFee") or 0)
+                base = src - flat
+                if base > var > 0:
+                    entry = {"mid": mid, "tts": mid * base / (base - var),
+                             "fee_pct": o.get("variableFeePercent"), "fee_flat": flat,
+                             "payout": o.get("payOutMethod")}
+                else:
+                    entry = {"mid": mid}
         except Exception as e:
-            last = f"{ccy}: {e!r}"
-        if not got:
-            print("wise fail", ccy, last)
-            if ccy == "USD":
-                break  # USDすら取れないならこのソースは諦める
+            last = f"price {ccy}: {e!r}"
+            print("wise price fail", ccy, repr(e)[:160])
+        if "mid" not in entry:
+            try:
+                j = json.loads(fetch(f"https://wise.com/rates/live?source={ccy}&target=JPY",
+                                     timeout=20, accept="application/json").decode("utf-8"))
+                entry["mid"] = float(j["value"])
+            except Exception as e:
+                last = f"live {ccy}: {e!r}"
+                print("wise live fail", ccy, repr(e)[:160])
+        lo, hi = SANE[ccy]
+        if entry.get("mid") and lo <= entry["mid"] <= hi:
+            if entry.get("tts") and not (entry["mid"] <= entry["tts"] <= entry["mid"] * 1.1):
+                print("wise tts rejected", ccy, entry)
+                entry.pop("tts", None)
+            rates[ccy] = entry
+            print("wise", ccy, {k: (round(v, 6) if isinstance(v, float) else v) for k, v in entry.items()})
     if len(rates) >= 3:
         out["wise"] = rates
+        meta["wise"] = {"asof": guess_asof(0)}
         return
-    # フォールバック: 公開ミッドマーケトAPI（Wiseは中値適用なので実質同等の参考値）
+    # フォールバック: 公開ミッドマーケットAPI（中値のみ）
     try:
         data = json.loads(fetch("https://open.er-api.com/v6/latest/JPY", timeout=20).decode())
         rr = data.get("rates") or {}
@@ -488,27 +665,177 @@ def get_wise(out, errors):
             if rr.get(ccy):
                 fb[ccy] = {"mid": 1.0 / float(rr[ccy])}
         if fb:
-            fb["_source"] = {"note": "mid-market via open.er-api.com"}
-            out["wise"] = {k: v for k, v in fb.items() if k != "_source"}
-            print("wise fallback er-api:", {k: round(v['mid'], 4) for k, v in out['wise'].items()})
+            out["wise"] = fb
+            meta["wise"] = {"asof": guess_asof(0), "note": "mid via open.er-api.com"}
+            print("wise fallback er-api:", {k: round(v['mid'], 4) for k, v in fb.items()})
             return
     except Exception as e:
         last = f"er-api: {e!r}"
     errors["wise"] = last or "all failed"
 
 
-def main():
-    now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9)))
-    out, errors = {}, {}
+# ---------------------------------------------------------------- 履歴 ----
+def r6(v):
+    return float(f"{v:.6g}")
+
+
+def round_rates(rates):
+    """値を有効6桁に丸める（JSONの見た目と差分を安定させる）。フラグ等はそのまま。"""
+    res = {}
+    for ccy, e in rates.items():
+        res[ccy] = {k: (r6(v) if isinstance(v, float) else v) for k, v in e.items()}
+    return res
+
+
+def compact(rates):
+    """履歴用：レート値と参考相場フラグだけ残す。"""
+    res = {}
+    for ccy, e in rates.items():
+        if ccy not in SANE or not isinstance(e, dict):
+            continue
+        o = {k: r6(float(e[k])) for k in ("tts", "ttb", "ref", "mid") if isinstance(e.get(k), (int, float))}
+        for k in ("is_ref", "ttb_is_ref"):
+            if e.get(k):
+                o[k] = True
+        if o:
+            res[ccy] = o
+    return res
+
+
+def hist_path(year):
+    return os.path.join(HIST_DIR, f"{year}.json")
+
+
+def load_year(year):
     try:
-        get_mizuho(out, errors)
-        get_mufg(out, errors)
-        get_smbc(out, errors)
-        get_wise(out, errors)
+        with open(hist_path(year), encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+
+def save_year(year, data):
+    """1日1行のJSON（git差分が読みやすい）。"""
+    os.makedirs(HIST_DIR, exist_ok=True)
+    lines = [json.dumps(k) + ":" + json.dumps(data[k], ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+             for k in sorted(data)]
+    with open(hist_path(year), "w", encoding="utf-8") as f:
+        f.write("{\n" + ",\n".join(lines) + "\n}\n")
+
+
+def all_years():
+    try:
+        return sorted(fn[:4] for fn in os.listdir(HIST_DIR) if re.fullmatch(r"\d{4}\.json", fn))
+    except FileNotFoundError:
+        return []
+
+
+def best_tts(day_b, ccy):
+    """その日の最安（TTS系：各行TTS・SBI・Wise TTS相当。参考相場・中値は除く）。"""
+    cands = []
+    for p in PROVIDERS:
+        e = (day_b.get(p) or {}).get(ccy) or {}
+        if isinstance(e.get("tts"), (int, float)) and not e.get("is_ref"):
+            cands.append((e["tts"], p))
+    if not cands:
+        return []
+    lo = min(v for v, _ in cands)
+    return [p for v, p in cands if v == lo]
+
+
+CSV_COLS = ["日付", "通貨", "単位",
+            "みずほTTS", "みずほTTB", "みずほ参考",
+            "三菱UFJ TTS", "三菱UFJ TTB", "三井住友TTS", "三井住友TTB",
+            "SBIレミット", "Wise TTS相当", "Wise中値", "最安（TTS系）"]
+
+
+def write_csv_and_index(stamp):
+    """全年分の履歴から history.csv（日付×通貨の横持ち・表示単位）と index.json を作る。"""
+    years = all_years()
+    rows, first, last = [], None, None
+    for y in years:
+        data = load_year(y)
+        for d in sorted(data):
+            b = data[d].get("b") or {}
+            first = first or d
+            last = d
+            for ccy in CCYS:
+                unit = UNIT.get(ccy, 1)
+
+                def g(p, k):
+                    v = ((b.get(p) or {}).get(ccy) or {}).get(k)
+                    return f"{v * unit:.6g}" if isinstance(v, (int, float)) else ""
+
+                vals = [g("mizuho", "tts"), g("mizuho", "ttb"), g("mizuho", "ref"),
+                        g("mufg", "tts"), g("mufg", "ttb"), g("smbc", "tts"), g("smbc", "ttb"),
+                        g("sbi", "tts"), g("wise", "tts"), g("wise", "mid")]
+                if not any(vals):
+                    continue
+                best = "・".join(JPNAME_PROV[p] for p in best_tts(b, ccy))
+                rows.append([d, ccy, unit] + vals + [best])
+    buf = io.StringIO()
+    w = csv.writer(buf, lineterminator="\n")
+    w.writerow(CSV_COLS)
+    w.writerows(rows)
+    with open(CSV_OUT, "w", encoding="utf-8-sig") as f:
+        f.write(buf.getvalue())
+    with open(os.path.join(HIST_DIR, "index.json"), "w", encoding="utf-8") as f:
+        json.dump({"years": years, "first": first, "last": last, "updated": stamp,
+                   "units": UNIT, "currencies": CCYS}, f, ensure_ascii=False)
+        f.write("\n")
+    print("history csv rows:", len(rows), "range:", first, "-", last)
+
+
+def update_history(banks, now, max_back=7):
+    """各ソースの基準日（asof）の日次スナップショットを、その日の最新値で上書きする。
+    基準日が不明なソースや、古すぎる（前回値の持ち越し）ものは記録しない。"""
+    today = now.date()
+    stamp = now.strftime("%Y-%m-%d %H:%M")
+    by_date = {}
+    for p in PROVIDERS:
+        info = banks.get(p) or {}
+        d = (info.get("asof") or "")[:10]
+        if not info.get("rates") or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", d):
+            continue
+        if not (0 <= (today - datetime.date.fromisoformat(d)).days <= max_back):
+            continue
+        c = compact(info["rates"])
+        if c:
+            by_date.setdefault(d, {})[p] = c
+    cache = {}
+    for d, provs in sorted(by_date.items()):
+        y = d[:4]
+        if y not in cache:
+            cache[y] = load_year(y)
+        day = cache[y].setdefault(d, {"b": {}})
+        changed = False
+        for p, c in provs.items():
+            if day["b"].get(p) != c:
+                day["b"][p] = c
+                changed = True
+        if changed or "t" not in day:
+            day["t"] = stamp
+            print("history", d, "updated:", sorted(provs))
+    for y, data in cache.items():
+        save_year(y, data)
+    write_csv_and_index(stamp)
+
+
+def main():
+    now = datetime.datetime.now(JST)
+    out, errors, meta = {}, {}, {}
+    try:
+        for name, fn in (("mizuho", get_mizuho), ("mufg", get_mufg), ("smbc", get_smbc),
+                         ("sbi", get_sbi), ("wise", get_wise)):
+            try:
+                fn(out, errors, meta)
+            except Exception as e:  # 1ソースの想定外エラーで全体を止めない
+                errors[name] = f"unexpected: {e!r}"[:300]
+                print("unexpected error in", name, repr(e))
     finally:
         close_browser()
 
-    # 前回値の読み込み（失敗した銀行は前回値を残す）
+    # 前回値の読み込み（失敗したソースは前回値を残す）
     prev = {}
     try:
         with open(OUT, encoding="utf-8") as f:
@@ -518,11 +845,12 @@ def main():
 
     stamp = now.strftime("%Y-%m-%d %H:%M")
     banks = {}
-    for b in ("mizuho", "mufg", "smbc", "wise"):
+    for b in PROVIDERS:
         if b in out:
-            banks[b] = {"rates": out[b], "fetched": stamp}
+            banks[b] = {"rates": round_rates(out[b]), "fetched": stamp}
+            banks[b].update({k: v for k, v in (meta.get(b) or {}).items() if v})
         elif b in prev and prev[b].get("rates"):
-            banks[b] = prev[b]  # 前回値を維持（fetchedは古いまま）
+            banks[b] = prev[b]  # 前回値を維持（fetched/asofは古いまま）
     doc = {
         "updated": stamp,
         "updated_iso": now.isoformat(),
@@ -532,10 +860,14 @@ def main():
     }
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(doc, f, ensure_ascii=False, indent=1)
+    try:
+        update_history(banks, now)
+    except Exception as e:
+        print("history update failed:", repr(e))
     print("=== summary ===")
-    for b in ("mizuho", "mufg", "smbc", "wise"):
+    for b in PROVIDERS:
         got = sorted(out.get(b, {}).keys())
-        print(b, "OK:", got, "| error:", errors.get(b, "-"))
+        print(b, "OK:", got, "| asof:", (banks.get(b) or {}).get("asof"), "| error:", errors.get(b, "-"))
     return 0
 
 

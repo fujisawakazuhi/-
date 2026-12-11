@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="みずほ・三菱UFJ・三井住友の公表TTS/TTBとWiseの中値を、米ドル・ユーロ・人民元・ウォンなど主要7通貨で一覧比較。平日に自動更新。">
-<title>銀行為替レート比較（TTS/TTB）</title>
+<meta name="description" content="みずほ・三菱UFJ・三井住友の公表TTS/TTB、SBIレミットの送金レート、WiseのTTS相当（中値＋手数料）を米ドル・ユーロ・人民元・ルピア・ペソなど9通貨で比較。最安に👑。毎日の値を蓄積し、過去の推移もグラフと表で確認できます。平日自動更新。">
+<title>為替レート比較（銀行TTS/TTB・SBIレミット・Wise）</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22 shape-rendering=%22crispEdges%22%3E%3Cg fill=%22%23ffd94a%22%3E%3Crect x=%223%22 y=%222%22 width=%224%22 height=%221%22/%3E%3Crect x=%222%22 y=%223%22 width=%226%22 height=%221%22/%3E%3Crect x=%221%22 y=%224%22 width=%228%22 height=%221%22/%3E%3Crect x=%221%22 y=%225%22 width=%228%22 height=%221%22/%3E%3Crect x=%221%22 y=%226%22 width=%228%22 height=%221%22/%3E%3Crect x=%222%22 y=%227%22 width=%226%22 height=%221%22/%3E%3Crect x=%223%22 y=%228%22 width=%224%22 height=%221%22/%3E%3C/g%3E%3Cg fill=%22%233a3352%22%3E%3Crect x=%224%22 y=%224%22 width=%221%22 height=%221%22/%3E%3Crect x=%226%22 y=%224%22 width=%221%22 height=%221%22/%3E%3Crect x=%225%22 y=%225%22 width=%221%22 height=%221%22/%3E%3Crect x=%224%22 y=%226%22 width=%223%22 height=%221%22/%3E%3C/g%3E%3Cg fill=%22%23f4a6c8%22%3E%3Crect x=%229%22 y=%226%22 width=%224%22 height=%221%22/%3E%3Crect x=%228%22 y=%227%22 width=%226%22 height=%221%22/%3E%3Crect x=%227%22 y=%228%22 width=%228%22 height=%221%22/%3E%3Crect x=%227%22 y=%229%22 width=%228%22 height=%221%22/%3E%3Crect x=%227%22 y=%2210%22 width=%228%22 height=%221%22/%3E%3Crect x=%228%22 y=%2211%22 width=%226%22 height=%221%22/%3E%3Crect x=%229%22 y=%2212%22 width=%224%22 height=%221%22/%3E%3C/g%3E%3Cg fill=%22%23e0679d%22%3E%3Crect x=%2210%22 y=%228%22 width=%221%22 height=%221%22/%3E%3Crect x=%2212%22 y=%228%22 width=%221%22 height=%221%22/%3E%3Crect x=%2211%22 y=%229%22 width=%221%22 height=%221%22/%3E%3Crect x=%2210%22 y=%2210%22 width=%223%22 height=%221%22/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
@@ -14,44 +14,101 @@
     --ink-soft:#6d6685;
     --line:#3a3352;
     --accent:#e0679d; --accent-soft:#fbe3ef;
-    --best:#e7f6e3;
+    --best:#e7f6e3; --crown:#fff2b8;
+    --grid:#e7e7e7; --axis:#c2c2c2;
     --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
     color-scheme:light;
   }
   body{padding-bottom:60px}
   .page-head{background:transparent}
-  .page-head .inner{max-width:860px;margin:0 auto;padding:22px 20px}
+  .page-head .inner{max-width:1180px;margin:0 auto;padding:22px 20px}
   .page-head h1{font-family:var(--dot);font-size:24px;font-weight:400;letter-spacing:1px;line-height:1.3;color:var(--ink);text-shadow:2px 2px 0 var(--accent-soft)}
   .page-head .desc{color:var(--ink-soft);font-size:14px;margin-top:6px}
+  .foot .inner{max-width:1180px}
 
-  main.wrap{max-width:860px;padding-top:0}
+  main.wrap{max-width:1180px;padding-top:0}
   .tool-card{background:rgba(255,255,255,.95);border:3px solid var(--ink);box-shadow:var(--hard);padding:20px;margin-top:20px}
-  .tool-card h2{font-family:var(--dot);font-size:16px;letter-spacing:1px;margin-bottom:12px}
+  .tool-card h2{font-family:var(--dot);font-size:16px;font-weight:400;letter-spacing:1px;margin-bottom:12px}
 
-  .updated{font-family:var(--dot);font-size:13px;letter-spacing:1px;color:var(--ink);background:var(--accent-soft);border:2px solid var(--ink);display:inline-block;padding:4px 12px;margin-bottom:14px}
+  .toprow{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:14px}
+  .updated{font-family:var(--dot);font-size:13px;letter-spacing:1px;color:var(--ink);background:var(--accent-soft);border:2px solid var(--ink);display:inline-block;padding:4px 12px}
+  .updated.past{background:#fff2b8}
+  .pick{font-size:.8rem;color:var(--ink-soft);display:inline-flex;align-items:center;gap:6px}
+  select,.seg button,.dl{font:inherit;font-size:.82rem;color:var(--ink);background:#fff;border:2px solid var(--ink);padding:4px 8px;border-radius:0}
+  select{cursor:pointer}
+  select:focus-visible,.seg button:focus-visible,.dl:focus-visible,.chart:focus-visible,.lg:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
   .tablewrap{overflow-x:auto}
-  table.rates{border-collapse:collapse;font-size:.9rem;width:100%;min-width:640px}
+  table.rates{border-collapse:collapse;font-size:.9rem;width:100%;min-width:900px}
   .rates th,.rates td{border:2px solid var(--line);padding:7px 9px;text-align:right;white-space:nowrap}
   .rates thead th{font-family:var(--dot);font-weight:400;letter-spacing:1px;background:var(--accent-soft);text-align:center;font-size:12.5px}
+  .rates thead th.grp-sbi,.rates thead th.grp-wise{background:#f3effc}
   .rates td:first-child,.rates th:first-child{text-align:left}
+  .rates tbody td:first-child{position:sticky;left:0;z-index:2;background:#fff;box-shadow:2px 0 0 var(--line)}
+  .rates thead tr:first-child th:first-child{position:sticky;left:0;z-index:3;box-shadow:2px 0 0 var(--line)}
   .rates td.ccy{font-weight:700}
   .rates td.ccy small{display:block;font-weight:400;color:var(--ink-soft);font-size:.72rem}
-  .rates td.num{font-family:var(--mono);text-align:center}
+  .rates td.num{font-family:var(--mono);text-align:center;position:relative;font-variant-numeric:tabular-nums}
   .rates td.na{color:#b7b2c6;text-align:center}
   .rates td.best{background:var(--best);font-weight:700}
+  .rates td.top{background:var(--crown);font-weight:700}
+  .rates td.top::before{content:"👑";position:absolute;left:4px;top:50%;transform:translateY(-52%);font-size:13px;line-height:1}
+  table.rates td.top{padding-left:24px}
+  .rates td.old{color:#a29cb5;font-style:italic}
+  .rates td.mid{color:var(--ink-soft)}
   .rates td.refv{text-align:center}
   .reftag{
-    display:inline-block;margin-left:7px;vertical-align:1px;
-    font-family:var(--dot);font-size:10px;letter-spacing:1px;
-    color:#9a6700;background:#fff8c5;border:1px solid #9a6700;padding:0 5px;
+    display:inline-block;margin-left:6px;vertical-align:1px;
+    font-family:var(--dot);font-size:10px;letter-spacing:1px;font-style:normal;font-weight:400;
+    color:#9a6700;background:#fff8c5;border:1px solid #9a6700;padding:0 4px;
   }
-  .legend{font-size:.76rem;color:var(--ink-soft);margin-top:10px;line-height:1.8}
-  .legend b{color:var(--ink)}
+  [data-tip]{cursor:help}
+  th[data-tip] .q{display:inline-block;margin-left:3px;font-size:10px;color:var(--ink-soft)}
+
+  .legend{font-size:.78rem;color:var(--ink-soft);margin-top:10px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}
+  .legend .chip{display:inline-flex;align-items:center;gap:5px}
+  .legend .sw{display:inline-block;width:16px;height:12px;border:1px solid var(--line)}
+  .legend a{color:var(--pink-deep)}
+  .legend .chip.wide{display:block}
+  @media (max-width:760px){.legend .chip.wide{flex:1 1 100%}}
   .stale{color:#9a6700;font-size:.78rem;margin-top:8px}
   .loading{padding:30px;text-align:center;color:var(--ink-soft);font-family:var(--dot);letter-spacing:1px}
 
+  /* 推移 */
+  .ctrls{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:10px}
+  .seg{display:inline-flex}
+  .seg button{cursor:pointer;margin-left:-2px;font-size:.8rem}
+  .seg button:first-child{margin-left:0}
+  .seg button[aria-pressed="true"]{background:var(--accent-soft);font-weight:700}
+  .dl{text-decoration:none;margin-left:auto;font-size:.78rem}
+  .dl:hover{background:var(--accent-soft)}
+  .lgrow{display:flex;flex-wrap:wrap;gap:4px 6px;margin:2px 0 6px}
+  .lg{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:.78rem;color:var(--ink);background:none;border:1px solid transparent;padding:2px 6px;cursor:pointer}
+  .lg:hover{border-color:#d8d3e6}
+  .lg[aria-pressed="false"]{opacity:.38}
+  .lg svg{flex:none}
+  .chart{position:relative;width:100%;outline:none}
+  .chart svg{display:block;width:100%;height:auto;overflow:visible}
+  .chart .tick{font-size:11px;fill:#6d6685;font-family:var(--sans);font-variant-numeric:tabular-nums}
+  .chart .empty{padding:50px 10px;text-align:center;color:var(--ink-soft);font-size:.85rem}
+  .hnote{font-size:.74rem;color:var(--ink-soft);margin:6px 0 12px}
+  .htable{max-height:340px;overflow:auto;border-top:2px solid var(--line);margin-top:6px}
+  .htable table.rates{min-width:640px;font-size:.84rem}
+  .htable .rates thead th{position:sticky;top:0;z-index:1}
+  .htable .rates td,.htable .rates th{padding:5px 8px}
+
+  /* ツールチップ（1つを使い回す。sakura.css の body>* {position:relative} より強くするためIDで指定） */
+  #tip{position:fixed;z-index:50;max-width:320px;background:#fff;border:2px solid var(--ink);box-shadow:3px 3px 0 rgba(58,51,82,.22);padding:8px 10px;font-size:.78rem;line-height:1.6;color:var(--ink);pointer-events:none}
+  .tip .d{font-family:var(--dot);letter-spacing:1px;font-size:.78rem;margin-bottom:4px}
+  .tip .r{display:flex;align-items:center;gap:8px;white-space:nowrap}
+  .tip .r b{font-family:var(--mono);font-variant-numeric:tabular-nums;min-width:4.6em;text-align:right}
+  .tip .r span{color:var(--ink-soft)}
+
   .note{font-size:.78rem;color:var(--ink-soft);line-height:1.9}
   .note a{color:var(--pink-deep)}
+  @media (max-width:640px){
+    .dl{margin-left:0}
+  }
 </style>
 </head>
 <body>
@@ -59,21 +116,24 @@
 <div class="bar">
   <a class="logo" href="../../">✿</a>
   <a class="brand" href="../../">PORTAL</a>
-  <span class="crumb">/ <a href="../">ツール集</a> / <span class="cur">銀行レート比較</span></span>
-  <span class="lv">LV.1</span>
+  <span class="crumb">/ <a href="../">ツール集</a> / <span class="cur">為替レート比較</span></span>
+  <span class="lv">LV.2</span>
 </div>
 
 <div class="page-head">
   <div class="inner">
-    <h1>🏦 銀行為替レート比較</h1>
-    <p class="desc">みずほ・三菱UFJ・三井住友のTTS/TTBとWiseの中値を主要通貨で並べて比較。平日に自動更新。</p>
+    <h1>🏦 為替レート比較</h1>
+    <p class="desc">銀行3行のTTS/TTB・SBIレミット・Wiseを9通貨で比較。円→外貨の最安に👑。過去の推移も見られます。</p>
   </div>
 </div>
 
 <main class="wrap">
 
   <section class="tool-card">
-    <div class="updated" id="updated">読み込み中…</div>
+    <div class="toprow">
+      <div class="updated" id="updated">読み込み中…</div>
+      <label class="pick" id="pickWrap" hidden>表示日 <select id="daypick"></select></label>
+    </div>
     <div class="tablewrap">
       <div class="loading" id="loading">LOADING...</div>
       <table class="rates" id="tbl" hidden>
@@ -83,36 +143,65 @@
             <th colspan="2">みずほ</th>
             <th colspan="2">三菱UFJ</th>
             <th colspan="2">三井住友</th>
-            <th rowspan="2">Wise<br>中値</th>
+            <th class="grp-sbi" data-tip="SBIレミットの送金時の適用レート（1時間ごとに更新）。送金手数料は別途定額です。">SBIレミット<span class="q">ⓘ</span></th>
+            <th class="grp-wise" colspan="2" data-tip="Wiseは中値で両替し、手数料（変動％＋固定額）を別に取る方式です。">Wise<span class="q">ⓘ</span></th>
           </tr>
           <tr>
-            <th>TTS</th><th>TTB</th>
-            <th>TTS</th><th>TTB</th>
-            <th>TTS</th><th>TTB</th>
+            <th data-tip="TTS：円→外貨（送金・外貨購入）のレート">TTS</th><th data-tip="TTB：外貨→円（受取・外貨売却）のレート">TTB</th>
+            <th data-tip="TTS：円→外貨（送金・外貨購入）のレート">TTS</th><th data-tip="TTB：外貨→円（受取・外貨売却）のレート">TTB</th>
+            <th data-tip="TTS：円→外貨（送金・外貨購入）のレート">TTS</th><th data-tip="TTB：外貨→円（受取・外貨売却）のレート">TTB</th>
+            <th class="grp-sbi" data-tip="円→外貨の送金時に適用されるレート（TTSに相当）">送金レート</th>
+            <th class="grp-wise" data-tip="中値に変動手数料（10万円を銀行振込で送る場合の料率）を織り込んだ実効レート。固定手数料は含みません（銀行のTTSに送金手数料が含まれないのと同じ扱い）。">TTS相当<span class="q">ⓘ</span></th>
+            <th class="grp-wise" data-tip="銀行間の中値（ミッドマーケットレート）。比較の物差しで、👑の対象外です。">中値</th>
           </tr>
         </thead>
         <tbody id="tbody"></tbody>
       </table>
     </div>
-    <p class="legend">
-      <b>TTS</b>＝銀行が外貨を売る（円→外貨）レート ／ <b>TTB</b>＝銀行が外貨を買う（外貨→円）レート。
-      <span style="background:var(--best);border:1px solid var(--line);padding:0 6px">緑</span> はその行で最も有利なレート（TTS=最安、TTB=最高）。
-      <span class="reftag" style="margin-left:0">参考</span> は銀行が「参考相場」として公表する単一レート（売買別の建値なし・取引制限あり）。
-      Wiseの中値は銀行間レートで、実際の取引には別途手数料がかかるため参考値です。
-    </p>
+    <div class="legend">
+      <span class="chip" data-tip="各行のTTS・SBIレミットの送金レート・WiseのTTS相当のうち、円→外貨で最も安いもの。参考相場と、当日分が未取得の古い値は対象外です。"><span class="sw" style="background:var(--crown)"></span>👑 円→外貨で最安</span>
+      <span class="chip" data-tip="各行のTTBのうち、外貨→円で最も有利（最も高い）もの。"><span class="sw" style="background:var(--best)"></span>外貨→円で最有利</span>
+      <span class="chip" data-tip="銀行が「参考相場」として示す値。売買の建値がない・取引に制限がある等の理由で、👑の対象外です。"><span class="reftag" style="margin-left:0">参考</span>参考相場</span>
+      <span class="chip" data-tip="灰色の斜体は当日分がまだ取得できていない（前営業日以前の）値です。"><i style="color:#a29cb5">斜体</i>前日以前の値</span>
+      <span class="chip wide">※ 送金手数料（定額部分）は含みません。総額は<a href="../costsim/">送金コスト比較</a>で試算できます。</span>
+    </div>
     <p class="stale" id="stale" hidden></p>
+  </section>
+
+  <section class="tool-card" id="histCard" hidden>
+    <h2>📈 過去の推移</h2>
+    <div class="ctrls">
+      <label class="pick">通貨 <select id="hCcy"></select></label>
+      <div class="seg" id="hMode" role="group" aria-label="レートの種類">
+        <button type="button" data-v="tts" aria-pressed="true">円→外貨（TTS系）</button>
+        <button type="button" data-v="ttb" aria-pressed="false">外貨→円（TTB）</button>
+      </div>
+      <div class="seg" id="hRange" role="group" aria-label="期間">
+        <button type="button" data-v="31" aria-pressed="false">1か月</button>
+        <button type="button" data-v="92" aria-pressed="true">3か月</button>
+        <button type="button" data-v="366" aria-pressed="false">1年</button>
+        <button type="button" data-v="0" aria-pressed="false">全期間</button>
+      </div>
+      <a class="dl" href="./history.csv" download="bankrate-history.csv" data-tip="全通貨・全期間の日次データ（表示単位の円、UTF-8）">⬇ CSV</a>
+    </div>
+    <div class="lgrow" id="hLegend"></div>
+    <div class="chart" id="hChart" tabindex="0" aria-label="レート推移のグラフ。左右キーで日付を移動できます。"></div>
+    <p class="hnote" id="hNote"></p>
+    <div class="htable"><table class="rates" id="hTable"></table></div>
   </section>
 
   <section class="tool-card">
     <h2>ℹ️ このページについて</h2>
     <p class="note">
-      平日 10:15 / 12:05 / 15:05 ごろ（日本時間）に自動取得しています。
-      TTS/TTBは通常、毎営業日午前10時ごろに公表される基準レートで、相場急変時には各行が改定することがあります。
-      韓国ウォンとベトナムドンは100通貨単位あたりの円で表示しています。「－」はその機関が対象レートを公表していない通貨です。<br>
-      ・<b>みずほ</b>：<a href="https://www.mizuhobank.co.jp/market/index.html" target="_blank" rel="noopener">みずほ銀行公表の外国為替相場一覧（PDF）</a>より取得。台湾ドル・韓国ウォン・ベトナムドンは同PDFの「参考相場」（単一値）を表示<br>
-      ・<b>三菱UFJ</b>：<a href="https://www.murc-kawasesouba.jp/fx/" target="_blank" rel="noopener">三菱UFJリサーチ&コンサルティング公表の対顧客電信相場</a>（台湾ドル・ベトナムドンは公表対象外）<br>
-      ・<b>三井住友</b>：三井住友銀行公表の公示相場PDF（EXCHANGE QUOTATIONS 第1公表相場）より取得。韓国ウォン・台湾ドルはTTSのみ、ベトナムドンは公表対象外<br>
-      ・<b>Wise</b>：中値（ミッドマーケットレート、公開APIより取得）。<a href="https://wise.com/jp/" target="_blank" rel="noopener">Wise</a>は中値で両替し手数料を別途徴収する方式です。<br>
+      平日 10:23〜16:53（日本時間）に1日6回、自動で取得しています（GitHubの混雑で数時間遅れることがあります）。
+      銀行のTTS/TTBは通常、毎営業日10時ごろ（三菱UFJは11時すぎ）に公表される基準レートで、相場急変時には改定されることがあります。
+      韓国ウォン・ベトナムドン・インドネシアルピアは100通貨単位あたりの円で表示しています。「－」はその機関が対象レートを公表・取扱していない通貨です。<br>
+      ・<b>みずほ</b>：<a href="https://www.mizuhobank.co.jp/market/index.html" target="_blank" rel="noopener">みずほ銀行公表の外国為替相場一覧（PDF）</a>より取得。台湾ドル・韓国ウォン・ベトナムドンは同PDFの「参考相場」（単一値）<br>
+      ・<b>三菱UFJ</b>：<a href="https://www.murc-kawasesouba.jp/fx/" target="_blank" rel="noopener">三菱UFJリサーチ&コンサルティング公表の対顧客電信相場</a>。インドネシアルピアは参考相場、フィリピンペソはTTBのみ参考相場（台湾ドル・ベトナムドンは公表対象外）<br>
+      ・<b>三井住友</b>：三井住友銀行公表の公示相場PDF（EXCHANGE QUOTATIONS 第1公表相場）。韓国ウォン・台湾ドル・インドネシアルピア・フィリピンペソはTTSのみ、ベトナムドンは公表対象外<br>
+      ・<b>SBIレミット</b>：<a href="https://www.remit.co.jp/kaigaisoukin/exchangeratecommission/exchange/" target="_blank" rel="noopener">公式サイトの為替レート</a>（1時間ごとに更新）。送金手数料は別途定額（<a href="https://www.remit.co.jp/kaigaisoukin/exchangeratecommission/commission/" target="_blank" rel="noopener">送金額・受取方法により480円〜</a>）。ユーロ・台湾ドル・韓国ウォンは取扱対象外<br>
+      ・<b>Wise</b>：中値と料金は<a href="https://wise.com/jp/" target="_blank" rel="noopener">Wise</a>の公開API（ログイン不要）より取得。TTS相当＝中値×(1＋変動手数料率)。料率は10万円を銀行振込で入金し相手の銀行口座へ送る場合の値で、通貨により異なります（固定手数料は含みません）<br>
+      ・<b>過去の推移</b>：毎日の最終取得値を自動で蓄積しています（CSVでダウンロード可）。2026年12月10日以前の分はこのページの更新履歴から復元したもので、SBIレミットとWiseのTTS相当は2026年12月11日から記録しています。<br>
       正確なレートは必ず各機関の公式ページでご確認ください。
     </p>
   </section>
@@ -121,10 +210,12 @@
 
 <footer class="foot">
   <div class="inner">
-    <span>レートは参考値です。取引の際は各行公表の正式レートをご確認ください。</span>
+    <span>レートは参考値です。取引の際は各機関公表の正式レートをご確認ください。</span>
     <a href="../">← ツール集</a>
   </div>
 </footer>
+
+<div class="tip" id="tip" role="tooltip" hidden></div>
 
 <script>
 (function(){
@@ -136,82 +227,458 @@ var META={
   CNY:{jp:"人民元",unit:1},
   TWD:{jp:"台湾ドル",unit:1},
   KRW:{jp:"韓国ウォン",unit:100},
-  VND:{jp:"ベトナムドン",unit:100}
+  VND:{jp:"ベトナムドン",unit:100},
+  IDR:{jp:"インドネシアルピア",unit:100},
+  PHP:{jp:"フィリピンペソ",unit:1}
 };
+var ORDER=["USD","EUR","GBP","CNY","TWD","KRW","VND","IDR","PHP"];
 var BANKS=["mizuho","mufg","smbc"];
-var BANKJP={mizuho:"みずほ",mufg:"三菱UFJ",smbc:"三井住友",wise:"Wise"};
+var PROVS=["mizuho","mufg","smbc","sbi","wise"];
+var PJP={mizuho:"みずほ",mufg:"三菱UFJ",smbc:"三井住友",sbi:"SBIレミット",wise:"Wise"};
+var WEEK="日月火水木金土";
+// 系列の色は事業者に固定（並び順で塗り替えない）
+var COLOR={mizuho:"#257de0",mufg:"#f47230",smbc:"#00b894",sbi:"#f2a600",wise:"#ee7fac",mid:"#6d6685"};
+var $=function(id){return document.getElementById(id)};
 
-function fmt(v,unit){
+function fmt(v,unit,extra){
   var x=v*unit;
-  var dp = x<1 ? 4 : (x<10 ? 3 : 2);
+  var dp = (x<1 ? 4 : (x<10 ? 3 : 2))+(extra||0);
   return x.toLocaleString("ja-JP",{minimumFractionDigits:dp,maximumFractionDigits:dp});
 }
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function md(d){return d?(+d.slice(5,7))+"/"+(+d.slice(8,10)):""}
+function dayLabel(d){var t=new Date(d+"T00:00:00");return d+"（"+WEEK.charAt(t.getDay())+"）"}
+function num(v){return typeof v==="number"&&isFinite(v)}
 
-fetch("./rates.json?ts="+Date.now(),{cache:"no-store"})
-  .then(function(r){return r.json()})
-  .then(function(d){
-    document.getElementById("loading").hidden=true;
-    document.getElementById("updated").textContent="更新: "+(d.updated||"不明");
-    var banks=d.banks||{};
-    var tb=document.getElementById("tbody");
-    (d.currencies||Object.keys(META)).forEach(function(ccy){
-      var m=META[ccy]; if(!m)return;
-      var tr=document.createElement("tr");
-      var unitNote=m.unit>1?("<small>"+m.unit+"通貨あたり</small>"):("<small>"+ccy+"</small>");
-      var html='<td class="ccy">'+m.jp+unitNote+'</td>';
-      // 最良値の計算（銀行のみ）
-      var ttsVals=[],ttbVals=[];
-      BANKS.forEach(function(b){
-        var r=banks[b]&&banks[b].rates&&banks[b].rates[ccy];
-        if(r&&r.tts!=null)ttsVals.push(r.tts);
-        if(r&&r.ttb!=null)ttbVals.push(r.ttb);
-      });
-      var bestTts=ttsVals.length?Math.min.apply(null,ttsVals):null;
-      var bestTtb=ttbVals.length?Math.max.apply(null,ttbVals):null;
-      BANKS.forEach(function(b){
-        var r=banks[b]&&banks[b].rates&&banks[b].rates[ccy];
-        if(r&&r.ref!=null&&r.tts==null){
-          html+='<td class="num refv" colspan="2">'+fmt(r.ref,m.unit)+'<span class="reftag">参考</span></td>';
-        }else if(r&&(r.tts!=null||r.ttb!=null)){
-          html+= r.tts!=null
-            ? '<td class="num'+(ttsVals.length>1&&r.tts===bestTts?' best':'')+'">'+fmt(r.tts,m.unit)+'</td>'
-            : '<td class="na">－</td>';
-          html+= r.ttb!=null
-            ? '<td class="num'+(ttbVals.length>1&&r.ttb===bestTtb?' best':'')+'">'+fmt(r.ttb,m.unit)+'</td>'
-            : '<td class="na">－</td>';
-        }else{
-          html+='<td class="na">－</td><td class="na">－</td>';
-        }
-      });
-      var w=banks.wise&&banks.wise.rates&&banks.wise.rates[ccy];
-      html+= w&&w.mid!=null ? '<td class="num">'+fmt(w.mid,m.unit)+'</td>' : '<td class="na">－</td>';
-      tr.innerHTML=html;
-      tb.appendChild(tr);
+/* ---------- ツールチップ（data-tip と グラフで共用） ---------- */
+var tipEl=$("tip");
+function showTip(html,x,y){
+  tipEl.innerHTML=html; tipEl.hidden=false;
+  var w=tipEl.offsetWidth,h=tipEl.offsetHeight,vw=document.documentElement.clientWidth,vh=window.innerHeight;
+  var left=Math.min(Math.max(8,x+14),vw-w-8), top=y+16;
+  if(top+h>vh-8) top=Math.max(8,y-h-12);
+  if(x+14+w>vw-8 && x-w-14>8) left=x-w-14;
+  tipEl.style.left=left+"px"; tipEl.style.top=top+"px";
+}
+function hideTip(){tipEl.hidden=true}
+function tipFor(el){
+  var r=el.getBoundingClientRect();
+  showTip(esc(el.getAttribute("data-tip")).replace(/\n/g,"<br>"),r.left+Math.min(r.width/2,40),r.bottom-10);
+}
+document.addEventListener("mouseover",function(e){
+  var el=e.target.closest&&e.target.closest("[data-tip]");
+  if(el)tipFor(el);
+});
+document.addEventListener("mouseout",function(e){
+  var el=e.target.closest&&e.target.closest("[data-tip]");
+  if(el&&!(e.relatedTarget&&el.contains(e.relatedTarget)))hideTip();
+});
+document.addEventListener("focusin",function(e){
+  var el=e.target.closest&&e.target.closest("[data-tip]");
+  if(el)tipFor(el);
+});
+document.addEventListener("focusout",hideTip);
+window.addEventListener("scroll",hideTip,{passive:true});
+
+/* ---------- 一覧表 ---------- */
+var LIVE=null, HIST={}, HDATES=[];
+
+function asofOf(b){return (b&&(b.asof||(b.fetched||"").slice(0,10)))||""}
+function liveView(d){
+  var banks=d.banks||{}, latest="", v={};
+  PROVS.forEach(function(p){var a=asofOf(banks[p]); if(banks[p]&&banks[p].rates&&a>latest)latest=a;});
+  PROVS.forEach(function(p){
+    var b=banks[p]; if(!b||!b.rates)return;
+    v[p]={rates:b.rates,fresh:asofOf(b)===latest,asof:asofOf(b),meta:b};
+  });
+  return v;
+}
+function histView(date){
+  var b=(HIST[date]&&HIST[date].b)||{}, v={};
+  PROVS.forEach(function(p){ if(b[p]) v[p]={rates:b[p],fresh:true,asof:date,meta:{}}; });
+  return v;
+}
+
+function renderMain(view,isLive){
+  var tb=$("tbody"); tb.innerHTML="";
+  ORDER.forEach(function(ccy){
+    var m=META[ccy];
+    var get=function(p){return (view[p]&&view[p].rates&&view[p].rates[ccy])||null};
+    if(!PROVS.some(get))return;
+    // 👑：TTS系（各行TTS・SBI・Wise TTS相当）の最安。参考相場・古い値は除外
+    var best=null,nT=0,bestB=null,nB=0;
+    PROVS.forEach(function(p){
+      var e=get(p);
+      if(e&&num(e.tts)&&!e.is_ref&&view[p].fresh){nT++; if(best===null||e.tts<best)best=e.tts;}
     });
-    document.getElementById("tbl").hidden=false;
-    // 古いデータの注意
-    var stale=[];
-    Object.keys(banks).forEach(function(b){
-      if(banks[b].fetched && banks[b].fetched!==d.updated){
-        stale.push(BANKJP[b]+"（"+banks[b].fetched+"時点）");
-      }
+    BANKS.forEach(function(p){
+      var e=get(p);
+      if(e&&num(e.ttb)&&!e.is_ref&&!e.ttb_is_ref&&view[p].fresh){nB++; if(bestB===null||e.ttb>bestB)bestB=e.ttb;}
     });
-    var missing=[];
-    ["mizuho","mufg","smbc","wise"].forEach(function(b){
-      if(!banks[b])missing.push(BANKJP[b]);
-    });
-    var msg=[];
-    if(stale.length)msg.push("※ 一部は前回取得値です: "+stale.join("、"));
-    if(missing.length)msg.push("※ 取得できていない機関: "+missing.join("、"));
-    if(msg.length){
-      var el=document.getElementById("stale");
-      el.textContent=msg.join(" ／ ");
-      el.hidden=false;
+    function oldInfo(p){
+      var st=view[p]&&!view[p].fresh;
+      return {cls:st?" old":"", tip:st?(md(view[p].asof)+" 時点の値（当日分は未取得のため👑の対象外）"):""};
     }
+    function cell(v,cls,tip,extra){
+      return '<td class="num'+cls+'"'+(tip?' data-tip="'+esc(tip)+'"':'')+'>'+fmt(v,m.unit,extra)+'</td>';
+    }
+    var html='<td class="ccy">'+m.jp+'<small>'+(m.unit>1?m.unit+"通貨あたり・":"")+ccy+'</small></td>';
+    BANKS.forEach(function(p){
+      var e=get(p), o=oldInfo(p);
+      if(!e){html+='<td class="na">－</td><td class="na">－</td>';return;}
+      if(num(e.ref)&&!num(e.tts)&&!num(e.ttb)){
+        html+='<td class="num refv'+o.cls+'" colspan="2" data-tip="'+esc(PJP[p]+"の参考相場（売買別の建値なし・取引制限あり）"+(o.tip?"\n"+o.tip:""))+'">'+fmt(e.ref,m.unit)+'<span class="reftag">参考</span></td>';
+        return;
+      }
+      if(num(e.tts)){
+        var top=nT>1&&!e.is_ref&&view[p].fresh&&e.tts===best;
+        var t=o.tip||(e.is_ref?"参考相場（👑の対象外）":"")||(top?"円→外貨で最安":"");
+        html+=cell(e.tts,(top?" top":"")+o.cls,t).replace("</td>",(e.is_ref?'<span class="reftag">参考</span>':'')+"</td>");
+      }else html+='<td class="na">－</td>';
+      if(num(e.ttb)){
+        var bb=nB>1&&!e.is_ref&&!e.ttb_is_ref&&view[p].fresh&&e.ttb===bestB;
+        var isRef=e.is_ref||e.ttb_is_ref;
+        html+=cell(e.ttb,(bb?" best":"")+o.cls,o.tip||(isRef?"参考相場":"")).replace("</td>",(isRef?'<span class="reftag">参考</span>':'')+"</td>");
+      }else html+='<td class="na">－</td>';
+    });
+    // SBIレミット
+    (function(){
+      var e=get("sbi"), o=oldInfo("sbi");
+      if(!e||!num(e.tts)){html+='<td class="na">－</td>';return;}
+      var top=nT>1&&view.sbi.fresh&&e.tts===best;
+      var mt=view.sbi.meta||{};
+      var t="1円 ＝ "+(1/e.tts).toLocaleString("ja-JP",{maximumSignificantDigits:6})+" "+ccy+(mt.asof_time?"（"+mt.asof_time+" 時点）":"")+(o.tip?"\n"+o.tip:"");
+      html+=cell(e.tts,(top?" top":"")+o.cls,t,1);
+    })();
+    // Wise
+    (function(){
+      var e=get("wise"), o=oldInfo("wise");
+      if(!e){html+='<td class="na">－</td><td class="na">－</td>';return;}
+      if(num(e.tts)){
+        var top=nT>1&&view.wise.fresh&&e.tts===best;
+        var t="中値 "+fmt(e.mid,m.unit,1)+(num(e.fee_pct)?" ＋ 変動手数料 "+e.fee_pct+"%":"")+(num(e.fee_flat)?"\n固定手数料 "+Math.round(e.fee_flat).toLocaleString("ja-JP")+"円は別（10万円送金時）":"")+(o.tip?"\n"+o.tip:"");
+        html+=cell(e.tts,(top?" top":"")+o.cls,t,1);
+      }else html+='<td class="na">－</td>';
+      html+= num(e.mid)?cell(e.mid," mid"+o.cls,o.tip,1):'<td class="na">－</td>';
+    })();
+    var tr=document.createElement("tr");
+    tr.innerHTML=html;
+    tb.appendChild(tr);
+  });
+  $("tbl").hidden=false;
+  // 古い値・未取得の注記（最新表示のときだけ）
+  var el=$("stale"), msg=[];
+  if(isLive){
+    var st=[],miss=[];
+    PROVS.forEach(function(p){
+      if(!view[p])miss.push(PJP[p]);
+      else if(!view[p].fresh)st.push(PJP[p]+"（"+md(view[p].asof)+"時点）");
+    });
+    if(st.length)msg.push("※ 当日分が未取得のため前回値を表示: "+st.join("、"));
+    if(miss.length)msg.push("※ 取得できていない機関: "+miss.join("、"));
+  }
+  el.textContent=msg.join(" ／ ");
+  el.hidden=!msg.length;
+}
+
+function showLive(){
+  var u=$("updated"); u.classList.remove("past");
+  u.textContent="更新: "+(LIVE.updated||"不明");
+  renderMain(liveView(LIVE),true);
+}
+function showDay(d){
+  var u=$("updated"); u.classList.add("past");
+  u.textContent="📅 "+dayLabel(d)+" の記録";
+  u.setAttribute("data-tip","その日の最終取得値（"+((HIST[d]&&HIST[d].t)||"")+" 時点）");
+  renderMain(histView(d),false);
+}
+$("daypick").addEventListener("change",function(){
+  if(this.value)showDay(this.value); else {$("updated").removeAttribute("data-tip"); showLive();}
+});
+
+/* ---------- 推移グラフ ---------- */
+var SERIES={
+  tts:[
+    {id:"mizuho",p:"mizuho",k:"tts",name:"みずほ TTS"},
+    {id:"mufg",p:"mufg",k:"tts",name:"三菱UFJ TTS"},
+    {id:"smbc",p:"smbc",k:"tts",name:"三井住友 TTS"},
+    {id:"sbi",p:"sbi",k:"tts",name:"SBIレミット"},
+    {id:"wise",p:"wise",k:"tts",name:"Wise TTS相当"},
+    {id:"mid",p:"wise",k:"mid",name:"中値（参考）",ref:true}
+  ],
+  ttb:[
+    {id:"mizuho",p:"mizuho",k:"ttb",name:"みずほ TTB"},
+    {id:"mufg",p:"mufg",k:"ttb",name:"三菱UFJ TTB"},
+    {id:"smbc",p:"smbc",k:"ttb",name:"三井住友 TTB"},
+    {id:"mid",p:"wise",k:"mid",name:"中値（参考）",ref:true}
+  ]
+};
+var hs={ccy:"USD",mode:"tts",range:92,off:{}};
+try{var sv=JSON.parse(localStorage.getItem("bankrate_hist")||"{}"); if(META[sv.ccy])hs.ccy=sv.ccy; if(SERIES[sv.mode])hs.mode=sv.mode; if(typeof sv.range==="number")hs.range=sv.range;}catch(e){}
+function saveHs(){try{localStorage.setItem("bankrate_hist",JSON.stringify({ccy:hs.ccy,mode:hs.mode,range:hs.range}))}catch(e){}}
+
+function entry(d,p){var b=HIST[d]&&HIST[d].b;return (b&&b[p]&&b[p][hs.ccy])||null}
+function sval(d,s){
+  var e=entry(d,s.p); if(!e)return null;
+  var v=e[s.k];
+  return num(v)?v:null;
+}
+function isRefVal(d,s){var e=entry(d,s.p);return !!(e&&(e.is_ref||(s.k==="ttb"&&e.ttb_is_ref)))}
+
+function rangeDates(){
+  if(!HDATES.length)return [];
+  var asc=HDATES.slice().reverse();
+  if(!hs.range)return asc;
+  var last=new Date(asc[asc.length-1]+"T00:00:00");
+  var from=new Date(last.getTime()-hs.range*86400000);
+  return asc.filter(function(d){return new Date(d+"T00:00:00")>from});
+}
+function bestIdx(vals,series,refs){
+  // TTS系は最小、TTBは最大（中値・参考相場は除外）
+  var bi=[],bv=null,n=0;
+  vals.forEach(function(v,i){
+    if(v===null||series[i].ref||refs[i])return;
+    n++;
+    if(bv===null||(hs.mode==="tts"?v<bv:v>bv)){bv=v;bi=[i]}
+    else if(v===bv)bi.push(i);
+  });
+  return n>1?bi:[];
+}
+
+function lineKey(s,w){
+  w=w||18;
+  var c=s.ref?COLOR.mid:COLOR[s.id];
+  return '<svg width="'+w+'" height="8" aria-hidden="true"><line x1="1" y1="4" x2="'+(w-1)+'" y2="4" stroke="'+c+'" stroke-width="'+(s.ref?1.5:2.5)+'" stroke-linecap="round"'+(s.ref?' stroke-dasharray="4 3"':'')+'/></svg>';
+}
+
+function renderLegend(series,present){
+  var box=$("hLegend"); box.innerHTML="";
+  series.forEach(function(s){
+    if(!present[s.id])return;
+    var b=document.createElement("button");
+    b.type="button"; b.className="lg";
+    b.setAttribute("aria-pressed",hs.off[s.id]?"false":"true");
+    b.innerHTML=lineKey(s);
+    b.appendChild(document.createTextNode(s.name));
+    b.title="クリックで表示／非表示";
+    b.addEventListener("click",function(){hs.off[s.id]=!hs.off[s.id];renderHist();});
+    box.appendChild(b);
+  });
+}
+
+function niceStep(span,n){
+  var raw=span/n, p=Math.pow(10,Math.floor(Math.log10(raw))), f=raw/p;
+  return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p;
+}
+
+var chartState=null;
+function drawChart(dates,series,unit){
+  var box=$("hChart");
+  box.innerHTML="";
+  chartState=null;
+  var vis=series.filter(function(s){return !hs.off[s.id]});
+  var pts=dates.map(function(d){return vis.map(function(s){var v=sval(d,s);return v===null?null:v*unit})});
+  var all=[];pts.forEach(function(r){r.forEach(function(v){if(v!==null)all.push(v)})});
+  if(!dates.length||!all.length){
+    box.innerHTML='<div class="empty">'+(series.length&&!vis.length?"凡例をクリックして表示する系列を選んでください":"この期間・通貨のデータはまだありません")+'</div>';
+    return;
+  }
+  var W=Math.max(300,box.clientWidth||800), narrow=W<560;
+  var H=narrow?230:300, ml=narrow?46:58, mr=narrow?10:18, mt=14, mb=28;
+  var pw=W-ml-mr, ph=H-mt-mb;
+  var lo=Math.min.apply(null,all), hi=Math.max.apply(null,all);
+  if(hi===lo){var pad=Math.abs(hi)*0.005||1;lo-=pad;hi+=pad}
+  var step=niceStep(hi-lo,narrow?3:4);
+  var y0=Math.floor(lo/step)*step, y1=Math.ceil(hi/step)*step;
+  if(y1===y0)y1=y0+step;
+  var dp=Math.max(0,Math.min(5,-Math.floor(Math.log10(step)+1e-9)+(step/Math.pow(10,Math.floor(Math.log10(step)))===2.5?1:0)));
+  var n=dates.length;
+  var X=function(i){return ml+(n===1?pw/2:i*pw/(n-1))};
+  var Y=function(v){return mt+(1-(v-y0)/(y1-y0))*ph};
+  var NS="http://www.w3.org/2000/svg";
+  var svg=document.createElementNS(NS,"svg");
+  svg.setAttribute("viewBox","0 0 "+W+" "+H);
+  svg.setAttribute("role","img");
+  svg.setAttribute("aria-label",META[hs.ccy].jp+"の推移（"+dates[0]+"〜"+dates[n-1]+"）");
+  function el(tag,attrs,parent){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);(parent||svg).appendChild(e);return e}
+  // 目盛線（実線のヘアライン）
+  for(var v=y0;v<=y1+step/2;v+=step){
+    var yy=Math.round(Y(v))+.5;
+    el("line",{x1:ml,x2:W-mr,y1:yy,y2:yy,stroke:v===y0?"#c2c2c2":"#e7e7e7","stroke-width":1});
+    var t=el("text",{x:ml-6,y:yy+4,"text-anchor":"end","class":"tick"});
+    t.textContent=v.toLocaleString("ja-JP",{minimumFractionDigits:dp,maximumFractionDigits:dp});
+  }
+  // 日付目盛
+  var maxLab=Math.max(2,Math.floor(pw/(narrow?52:64)));
+  var every=Math.max(1,Math.ceil(n/maxLab));
+  for(var i=0;i<n;i+=every){
+    var tx=el("text",{x:X(i),y:H-8,"text-anchor":n===1?"middle":(i===0?"start":"middle"),"class":"tick"});
+    tx.textContent=md(dates[i]);
+  }
+  // 系列（中値は破線の参考線、その他は2pxの実線。欠測日は線を切る）
+  var g=el("g",{});
+  vis.forEach(function(s,si){
+    var c=s.ref?COLOR.mid:COLOR[s.id], d="", run=0, lastI=-1;
+    var singles=[];
+    for(var i=0;i<n;i++){
+      var val=pts[i][si];
+      if(val===null){ if(run===1)singles.push(lastI); run=0; continue; }
+      d+=(run?"L":"M")+X(i).toFixed(1)+" "+Y(val).toFixed(1);
+      run++; lastI=i;
+    }
+    if(run===1)singles.push(lastI);
+    if(d)el("path",{d:d,fill:"none",stroke:c,"stroke-width":s.ref?1.5:2,"stroke-linejoin":"round","stroke-linecap":"round","stroke-dasharray":s.ref?"6 4":"none"},g);
+    singles.forEach(function(i){ el("circle",{cx:X(i),cy:Y(pts[i][si]),r:2.5,fill:c},g); });
+    // 終点ドット（2pxの白リング）
+    for(var j=n-1;j>=0;j--){ if(pts[j][si]!==null){ el("circle",{cx:X(j),cy:Y(pts[j][si]),r:4,fill:c,stroke:"#fff","stroke-width":2},g); break; } }
+  });
+  // クロスヘア
+  var cross=el("line",{x1:0,x2:0,y1:mt,y2:mt+ph,stroke:"#9b95ad","stroke-width":1,visibility:"hidden"});
+  var dots=el("g",{visibility:"hidden"});
+  var hit=el("rect",{x:ml-6,y:0,width:pw+12,height:H,fill:"transparent"});
+  box.appendChild(svg);
+  chartState={dates:dates,vis:vis,pts:pts,unit:unit,X:X,Y:Y,cross:cross,dots:dots,svg:svg,W:W,idx:-1};
+  function at(i,clientX,clientY){
+    var st=chartState; if(!st)return;
+    st.idx=i;
+    var x=X(i);
+    cross.setAttribute("x1",x);cross.setAttribute("x2",x);cross.setAttribute("visibility","visible");
+    while(dots.firstChild)dots.removeChild(dots.firstChild);
+    st.vis.forEach(function(s,si){
+      var v=st.pts[i][si]; if(v===null)return;
+      el("circle",{cx:x,cy:Y(v),r:4,fill:s.ref?COLOR.mid:COLOR[s.id],stroke:"#fff","stroke-width":2},dots);
+    });
+    dots.setAttribute("visibility","visible");
+    var d=st.dates[i];
+    var vals=st.vis.map(function(s,si){return st.pts[i][si]});
+    var refs=st.vis.map(function(s){return isRefVal(d,s)});
+    var bi=bestIdx(vals,st.vis,refs);
+    var rows=st.vis.map(function(s,si){
+      if(vals[si]===null)return "";
+      var mark=bi.indexOf(si)>=0?(hs.mode==="tts"?" 👑":" ◎"):"";
+      return '<div class="r">'+lineKey(s,16)+'<b>'+fmt(vals[si]/st.unit,st.unit,s.p==="sbi"||s.p==="wise"?1:0)+'</b><span>'+esc(s.name)+(refs[si]?"（参考）":"")+mark+'</span></div>';
+    }).join("");
+    var r=st.svg.getBoundingClientRect();
+    var cx=clientX!=null?clientX:r.left+x*r.width/st.W;
+    var cy=clientY!=null?clientY:r.top+20;
+    showTip('<div class="d">'+dayLabel(d)+'</div>'+rows,cx,cy);
+  }
+  function leave(){cross.setAttribute("visibility","hidden");dots.setAttribute("visibility","hidden");hideTip();if(chartState)chartState.idx=-1}
+  function move(e){
+    var r=svg.getBoundingClientRect();
+    var x=(e.clientX-r.left)*W/r.width;
+    var i=n===1?0:Math.round((x-ml)/(pw/(n-1)));
+    at(Math.max(0,Math.min(n-1,i)),e.clientX,e.clientY);
+  }
+  hit.addEventListener("pointermove",move);
+  hit.addEventListener("pointerdown",move);
+  hit.addEventListener("pointerleave",leave);
+  box.onkeydown=function(e){
+    if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight"&&e.key!=="Home"&&e.key!=="End")return;
+    e.preventDefault();
+    var i=chartState.idx<0?n-1:chartState.idx;
+    if(e.key==="ArrowLeft")i--; if(e.key==="ArrowRight")i++;
+    if(e.key==="Home")i=0; if(e.key==="End")i=n-1;
+    at(Math.max(0,Math.min(n-1,i)));
+  };
+  box.onblur=leave;
+}
+
+function renderTable(dates,series,unit){
+  var t=$("hTable");
+  t.parentNode.hidden=!series.length;
+  if(!series.length){t.innerHTML="";return;}
+  var cols=series;
+  var h='<thead><tr><th>日付</th>'+cols.map(function(s){return '<th>'+lineKey(s,14)+' '+esc(s.name)+'</th>'}).join("")+'</tr></thead><tbody>';
+  dates.slice().reverse().forEach(function(d){
+    var vals=cols.map(function(s){return sval(d,s)});
+    var refs=cols.map(function(s){return isRefVal(d,s)});
+    // みずほの参考相場（単一値）は、TTS/TTBの欄に参考として表示
+    var mz=entry(d,"mizuho");
+    var bi=bestIdx(vals,cols,refs);
+    if(vals.every(function(v){return v===null})&&!(mz&&num(mz.ref)))return;
+    h+='<tr><td>'+dayLabel(d)+'</td>';
+    cols.forEach(function(s,i){
+      var v=vals[i];
+      if(v===null){
+        if(s.p==="mizuho"&&mz&&num(mz.ref)){h+='<td class="num refv">'+fmt(mz.ref,unit)+'<span class="reftag">参考</span></td>';return;}
+        h+='<td class="na">－</td>';return;
+      }
+      var cls=s.ref?" mid":"";
+      if(bi.indexOf(i)>=0)cls+=hs.mode==="tts"?" top":" best";
+      h+='<td class="num'+cls+'">'+fmt(v,unit,s.p==="sbi"||s.p==="wise"?1:0)+(refs[i]?'<span class="reftag">参考</span>':'')+'</td>';
+    });
+    h+='</tr>';
+  });
+  t.innerHTML=h+'</tbody>';
+}
+
+function renderHist(){
+  var series=SERIES[hs.mode], unit=META[hs.ccy].unit;
+  var dates=rangeDates();
+  var present={};
+  dates.forEach(function(d){series.forEach(function(s){if(sval(d,s)!==null)present[s.id]=true})});
+  renderLegend(series,present);
+  var shown=series.filter(function(s){return present[s.id]});
+  drawChart(dates,shown,unit);
+  renderTable(dates,shown,unit);
+  $("hNote").textContent=(unit>1?unit+"通貨あたりの円。":"1"+hs.ccy+"あたりの円。")
+    +(hs.mode==="tts"?"低いほど円→外貨で有利（👑＝その日の最安）。":"高いほど外貨→円で有利（緑＝その日の最有利）。")
+    +"破線は中値（参考）。凡例をクリックで表示を切替。各日の最終取得値。";
+}
+
+function setupHist(){
+  var sel=$("hCcy");
+  ORDER.forEach(function(c){var o=document.createElement("option");o.value=c;o.textContent=META[c].jp+" "+c;sel.appendChild(o)});
+  sel.value=hs.ccy;
+  sel.addEventListener("change",function(){hs.ccy=this.value;saveHs();renderHist()});
+  function seg(id,key,parse){
+    var box=$(id);
+    Array.prototype.forEach.call(box.querySelectorAll("button"),function(b){
+      b.setAttribute("aria-pressed",String(parse(b.getAttribute("data-v"))===hs[key]));
+      b.addEventListener("click",function(){
+        hs[key]=parse(b.getAttribute("data-v"));
+        Array.prototype.forEach.call(box.querySelectorAll("button"),function(x){x.setAttribute("aria-pressed",String(x===b))});
+        saveHs();renderHist();
+      });
+    });
+  }
+  seg("hMode","mode",function(v){return v});
+  seg("hRange","range",function(v){return +v});
+  var rt=null;
+  window.addEventListener("resize",function(){clearTimeout(rt);rt=setTimeout(function(){if(!$("histCard").hidden)renderHist()},150)});
+  $("histCard").hidden=false;
+  renderHist();
+  // 表示日セレクタ
+  var dp=$("daypick");
+  var o0=document.createElement("option");o0.value="";o0.textContent="最新";dp.appendChild(o0);
+  HDATES.forEach(function(d){var o=document.createElement("option");o.value=d;o.textContent=dayLabel(d);dp.appendChild(o)});
+  $("pickWrap").hidden=false;
+}
+
+/* ---------- 読み込み ---------- */
+function getJSON(u){return fetch(u+(u.indexOf("?")<0?"?":"&")+"ts="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})}
+
+getJSON("./rates.json")
+  .then(function(d){
+    LIVE=d;
+    $("loading").hidden=true;
+    showLive();
   })
   .catch(function(){
-    document.getElementById("loading").textContent="データを読み込めませんでした";
+    $("loading").textContent="データを読み込めませんでした";
   });
+
+getJSON("./history/index.json")
+  .then(function(ix){
+    return Promise.all((ix.years||[]).map(function(y){return getJSON("./history/"+y+".json").catch(function(){return {}})}));
+  })
+  .then(function(parts){
+    parts.forEach(function(p){for(var k in p)HIST[k]=p[k]});
+    HDATES=Object.keys(HIST).sort().reverse();
+    if(HDATES.length)setupHist();
+  })
+  .catch(function(){ /* 履歴なしでも一覧は表示する */ });
 })();
 </script>
 <script src="../../assets/scene.js" defer></script>
