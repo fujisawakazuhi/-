@@ -1,6 +1,6 @@
 {
- "updated": "2026-12-11 07:59",
- "updated_iso": "2026-12-11T07:59:31.179087+09:00",
+ "updated": "2026-12-11 09:45",
+ "updated_iso": "2026-12-11T09:45:14.376486+09:00",
  "currencies": [
   "USD",
   "EUR",
@@ -91,36 +91,37 @@
      "ttb": 23.85
     }
    },
-   "fetched": "2026-12-11 07:59"
+   "fetched": "2026-12-11 09:45"
   },
   "wise": {
    "rates": {
     "USD": {
-     "mid": 161.10842597067827
+     "mid": 161.42050040355124
     },
     "EUR": {
-     "mid": 175.3463089601964
+     "mid": 174.42874585731727
     },
     "GBP": {
-     "mid": 210.1281781886951
+     "mid": 209.16126333403056
     },
     "CNY": {
-     "mid": 24.108585067142407
+     "mid": 24.145840878908608
     },
     "TWD": {
-     "mid": 4.88097736690795
+     "mid": 4.886176518012889
     },
     "KRW": {
-     "mid": 0.12209454659823837
+     "mid": 0.12178157184205467
     },
     "VND": {
-     "mid": 0.006211253617628208
+     "mid": 0.006213829994656976
     }
    },
-   "fetched": "2026-12-11 07:59"
+   "fetched": "2026-12-11 09:45"
   }
  },
  "errors": {
-  "mizuho": "https://www.mizuhobank.co.jp/market/index.html: browser parsed 0 rows"
+  "mizuho": "https://www.mizuhobank.co.jp/market/index.html: browser parsed 0 rows",
+  "mufg": "parse: no rows matched"
  }
 }
