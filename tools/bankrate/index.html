@@ -620,6 +620,8 @@ function renderHist(){
   dates.forEach(function(d){series.forEach(function(s){if(sval(d,s)!==null)present[s.id]=true})});
   renderLegend(series,present);
   var shown=series.filter(function(s){return present[s.id]});
+  // その通貨のデータがある日だけを横軸にする（追加したばかりの通貨で空白が続かないように）
+  dates=dates.filter(function(d){return shown.some(function(s){return sval(d,s)!==null})});
   drawChart(dates,shown,unit);
   renderTable(dates,shown,unit);
   $("hNote").textContent=(unit>1?unit+"通貨あたりの円。":"1"+hs.ccy+"あたりの円。")
