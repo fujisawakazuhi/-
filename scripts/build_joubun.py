@@ -3,6 +3,7 @@
 
 科目ごとの petit-data.js（SUBJECTS）から各カードの j: [...]（参照条文）を集め、
 該当する条文を e-Gov から取得して、同じフォルダの joubun.js に書き出す。
+joubun.js は window.PETIT_JOUBUN["<フォルダ名>"] に入れる（shiho/petit.html が全科目分を読む）。
 取得・整形は scripts/build_sandan.py の関数を使う。
 
 参照の書き方（j の各要素。科目ごとの既定の法令は SUBJECTS の "" を参照）
@@ -196,12 +197,13 @@ def build(folder, prefixes):
     return (None if bad else data), bad
 
 
-def load_old(path):
+def load_old(path, key):
+    """前回の出力（同じ書き方のもの）を読む。書き方が違えば None（書き直す）"""
     try:
         s = open(path, encoding="utf-8").read()
     except OSError:
         return None
-    m = re.search(r"window\.PETIT_JOUBUN = (\{.*\});\s*$", s, re.S)
+    m = re.search(r'window\.PETIT_JOUBUN\["' + re.escape(key) + r'"\] = (\{.*\});\s*$', s, re.S)
     return json.loads(m.group(1)) if m else None
 
 
@@ -221,13 +223,15 @@ def main():
             failed = True
             continue
         out = os.path.join(ROOT, folder, "joubun.js")
-        old = load_old(out)
+        key = os.path.basename(folder)
+        old = load_old(out, key)
         if old and {k: v for k, v in old.items() if k != "asof"} == data:
             print("unchanged:", out)
             continue
         data["asof"] = datetime.datetime.now(JST).strftime("%Y-%m-%d")
         with open(out, "w", encoding="utf-8") as f:
-            f.write(HEAD + "window.PETIT_JOUBUN = " +
+            f.write(HEAD + "window.PETIT_JOUBUN = window.PETIT_JOUBUN || {};\n" +
+                    'window.PETIT_JOUBUN["' + key + '"] = ' +
                     json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n")
         print("wrote:", out, os.path.getsize(out), "bytes,", len(data["arts"]), "articles")
     if failed:
