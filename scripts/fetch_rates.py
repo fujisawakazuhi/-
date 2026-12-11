@@ -9,7 +9,7 @@ tools/bankrate/rates.json に書き出す。部分的な取得失敗があって
 あわせて日次の履歴（tools/bankrate/history/YYYY.json と history.csv）を更新する。
 履歴は「レートの基準日（asof）」ごとに、その日の最新値で上書きする。
 """
-import csv, io, json, os, re, sys, datetime, gzip, urllib.request
+import csv, io, json, os, re, sys, time, datetime, gzip, urllib.request
 
 OUT = "tools/bankrate/rates.json"
 HIST_DIR = "tools/bankrate/history"
@@ -536,9 +536,24 @@ def get_sbi(out, errors, meta):
     表示文言（例 "100JPY = 0.6187USD"）は桁を切り捨てているため、JSONの rate を使う。"""
     page = None
     try:
-        page = new_page()
-        page.goto(SBI_URL, wait_until="domcontentloaded", timeout=45000)
-        page.wait_for_selector('.form-exchange [name="json"]', state="attached", timeout=20000)
+        for attempt in (1, 2):  # 表示が遅い・一時的なエラーのときは1回だけ開き直す
+            page = new_page()
+            try:
+                page.goto(SBI_URL, wait_until="domcontentloaded", timeout=60000)
+                page.wait_for_selector('.form-exchange [name="json"]', state="attached", timeout=30000)
+                break
+            except Exception as e:
+                print("sbi load fail", attempt, repr(e)[:200])
+                try:
+                    print("sbi page:", page.title(), "|", page.evaluate(
+                        "document.body ? document.body.innerText.slice(0, 200) : ''").replace("\n", " / "))
+                except Exception:
+                    pass
+                page.close()
+                page = None
+                if attempt == 2:
+                    raise
+                time.sleep(8)
         page.wait_for_timeout(1500)
         opts = page.eval_on_selector_all('select[name="currency"] option', "els=>els.map(e=>e.value)")
         print("sbi options:", opts)
