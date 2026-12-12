@@ -38,6 +38,7 @@ LAWS = {
     "kenpo": ("憲法", "日本国憲法", "321CONSTITUTION"),
     "keiho": ("刑法", "刑法", "140AC0000000045"),
     "keiso": ("刑訴", "刑事訴訟法", "323AC0000000131"),
+    "keishoku": ("警職法", "警察官職務執行法", "323AC0000000136"),
     "gyoso": ("行訴法", "行政事件訴訟法", "337AC0000000139"),
     "gyotetsu": ("行手法", "行政手続法", "405AC0000000088"),
     "gyoshin": ("行審法", "行政不服審査法", "426AC0000000068"),
@@ -55,7 +56,7 @@ SUBJECTS = {
     "shiho/kenpo": {"": "kenpo", "国賠": "kokubai", "刑訴": "keiso", "民": "minpo", "刑": "keiho", "行訴": "gyoso"},
     "shiho/minpo": {"": "minpo", "借": "shakuchi", "民訴": "minso"},
     "shiho/keiho": {"": "keiho", "刑訴": "keiso"},
-    "shiho/keiso": {"": "keiso", "憲": "kenpo", "刑": "keiho"},
+    "shiho/keiso": {"": "keiso", "憲": "kenpo", "刑": "keiho", "警職": "keishoku"},
     "shiho/gyosei": {"": "gyoso", "行手": "gyotetsu", "行審": "gyoshin", "国賠": "kokubai",
                      "憲": "kenpo", "代執": "daishikko", "民": "minpo"},
 }
