@@ -77,7 +77,15 @@ def law_articles(key):
         law_el, meta = B.fetch_law(law_id)
         body = law_el.find(".//MainProvision")
         ri = (meta or {}).get("revision_info") or {}
-        _cache[key] = ({a.get("Num"): a for a in body.iter("Article")},
+        arts = {a.get("Num"): a for a in body.iter("Article")}
+        # 手形法 79〜94条・小切手法 63〜81条のように、制定時の附則（改正法の附則ではないもの）に
+        # 置かれた条文も参照できるようにする。本則と番号が重なるものは本則を優先する。
+        for sp in law_el.iter("SupplProvision"):
+            if sp.get("AmendLawNum"):
+                continue
+            for a in sp.iter("Article"):
+                arts.setdefault(a.get("Num"), a)
+        _cache[key] = (arts,
                        {"rev": ri.get("amendment_law_num") or "",
                         "enf": (ri.get("amendment_enforcement_date") or "")[:10]})
     return _cache[key]
