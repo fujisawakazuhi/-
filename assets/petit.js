@@ -357,7 +357,8 @@
     var T = TYPES[c.t];
     elType.className = "pt-tag t-" + c.t;
     elType.textContent = T.ico + " " + T.label;
-    elField.innerHTML = "<b>" + esc(c.d.name) + "</b> · " + esc(c.d.fields[c.f]);
+    /* 出題中は科目だけ。どの分野の問題かを見抜くのも試験で問われる力なので、分野は答えたあとに出す */
+    elField.innerHTML = "<b>" + esc(c.d.name) + "</b>";
     elField.hidden = false;
     elQ.innerHTML = fmt(c.q);
     elHint.textContent = T.hint;
@@ -405,6 +406,11 @@
     }
   }
 
+  /* 答えたあとは分野も出す（どの分野の問題だったかの答え合わせ） */
+  function showField(c) {
+    elField.innerHTML = "<b>" + esc(c.d.name) + "</b> · " + esc(c.d.fields[c.f]);
+  }
+
   function explain(c) {
     var h = "";
     if (c.c) h += '<span class="pt-cite">' + fmt(c.c) + "</span>";
@@ -424,6 +430,7 @@
     }
     elA.innerHTML = h + explain(c);
     elA.hidden = false;
+    showField(c);
     elHint.textContent = "どれくらい言えた？";
     elCard.classList.remove("tap");
 
@@ -463,6 +470,7 @@
     h += fmt(c.e);
     elA.innerHTML = h + explain(c);
     elA.hidden = false;
+    showField(c);
     elHint.textContent = "";
     elCard.classList.add("tap");
 
