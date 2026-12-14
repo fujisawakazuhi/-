@@ -12,7 +12,9 @@ section.rz li li{margin-bottom:3px}
 section.rz .tbl b{color:inherit}
 /* レジュメの表は2〜3列なので、スマホでも横スクロールなしで収める */
 section.rz table.tbl{min-width:0;font-size:12.5px}
-section.rz table.tbl tbody th{white-space:normal;width:40%;font-weight:400}
+section.rz table.tbl tbody th{white-space:normal;width:40%;min-width:4.5em;font-weight:400}
+/* 見出し行も折り返す（長い見出しが1行のままだと表が画面からはみ出し、1列目が1文字幅につぶれる） */
+section.rz table.tbl thead th{white-space:normal;letter-spacing:0}
 section.rz table.tbl th,section.rz table.tbl td{padding:6px 7px;line-height:1.7}
 
 /* 飛んできた節 */

@@ -18,6 +18,7 @@
 - [刑事訴訟法 レジュメ](https://fujisawakazuhi.github.io/-/shiho/keiso/resume.html): プチ勉強カードの論点と関連知識を分野別に簡潔にまとめた復習用レジュメ（カードの答えから該当の節に飛べる）
 - [憲法 レジュメ](https://fujisawakazuhi.github.io/-/shiho/kenpo/resume.html): プチ勉強カードの論点と関連知識を分野別に簡潔にまとめた復習用レジュメ（カードの答えから該当の節に飛べる）
 - [行政法 レジュメ](https://fujisawakazuhi.github.io/-/shiho/gyosei/resume.html): プチ勉強カードの論点と関連知識を分野別に簡潔にまとめた復習用レジュメ（カードの答えから該当の節に飛べる）
+- [商法 レジュメ](https://fujisawakazuhi.github.io/-/shiho/kaisha/resume.html): プチ勉強カードの論点と関連知識を分野別に簡潔にまとめた復習用レジュメ（カードの答えから該当の節に飛べる）
 
 ## 法令三段表（毎週自動更新）
 - [資金決済法 三段表](https://fujisawakazuhi.github.io/-/sandan/shikin/): 資金決済に関する法律・同施行令・業態別の内閣府令（前払式・資金移動業・電子決済手段・暗号資産・仲介業・為替取引分析業・資金清算機関）を並べ、委任規定から該当条文へリンク
