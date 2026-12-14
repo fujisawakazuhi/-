@@ -292,3 +292,12 @@
 @media (prefers-reduced-motion:reduce){
   .pt-card.enter,#ptToast.show{animation:none}
 }
+
+/* ---- この論点のレジュメへ（別ページ） ---- */
+.pt-rz{
+  display:block;margin:12px 0 4px;padding:9px 12px;
+  font-family:var(--dot);font-size:14px;letter-spacing:1px;color:var(--ink);text-decoration:none;
+  background:#eef4ff;border:2px solid var(--ink);box-shadow:3px 3px 0 rgba(58,51,82,.22);
+}
+.pt-rz small{display:block;font-family:inherit;font-size:11px;letter-spacing:.5px;color:var(--muted);margin-top:1px}
+.pt-rz:hover,.pt-rz:focus-visible{background:var(--gold)}

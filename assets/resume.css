@@ -1,0 +1,37 @@
+/* ============================================================
+   resume.css — プチ勉強のレジュメ（shiho.css を前提に上乗せ）
+   プチ勉強の答えから「resume.html#c-<カードid>」で開くと、その節に飛んで枠が光る。
+   ============================================================ */
+
+/* カードごとの飛び先（節の先頭に置く空の印）。固定バーに隠れないよう余白をとる */
+.cid{display:block;height:0;scroll-margin-top:84px}
+
+section.rz>ul,section.rz>p{margin:0 0 9px}
+section.rz b{color:#b3124a;font-weight:700}
+section.rz li li{margin-bottom:3px}
+section.rz .tbl b{color:inherit}
+/* レジュメの表は2〜3列なので、スマホでも横スクロールなしで収める */
+section.rz table.tbl{min-width:0;font-size:12.5px}
+section.rz table.tbl tbody th{white-space:normal;width:40%;font-weight:400}
+section.rz table.tbl th,section.rz table.tbl td{padding:6px 7px;line-height:1.7}
+
+/* 飛んできた節 */
+section.rz:has(>.cid:target){
+  border:3px solid var(--pink-deep);
+  box-shadow:4px 4px 0 rgba(214,16,70,.22);
+  background:#fff;
+  animation:rz-flash 1.2s ease-out 1;
+}
+section.rz:has(>.cid:target)>h3::after{
+  content:"◀ さっきの問題の論点";
+  font-family:var(--dot);font-size:11px;letter-spacing:.5px;
+  color:#fff;background:var(--pink-deep);padding:1px 7px;
+}
+@keyframes rz-flash{0%{background:#ffe3ee}100%{background:#fff}}
+
+.rz-end{margin:26px 0 0;font-size:13px}
+.rz-end a{color:var(--ink);margin-right:14px}
+
+@media (prefers-reduced-motion:reduce){
+  section.rz:has(>.cid:target){animation:none}
+}

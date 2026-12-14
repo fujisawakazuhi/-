@@ -415,7 +415,15 @@
     var h = "";
     if (c.c) h += '<span class="pt-cite">' + fmt(c.c) + "</span>";
     if (c.x) h += '<div class="pt-x"><span class="pt-x-h">💡 解説</span>' + fmt(c.x) + "</div>";
-    return h + lawBox(c);
+    return h + resumeLink(c) + lawBox(c);
+  }
+
+  /* この論点のレジュメ（別ページ。shiho/<科目>/resume.html の、このカードを入れた節に飛ぶ）。
+     出題の流れを切らないよう新しいタブで開く。 */
+  function resumeLink(c) {
+    if (!(window.PETIT_RESUME || {})[c.d.key]) return "";
+    return '<a class="pt-rz" href="' + c.d.key + "/resume.html#c-" + encodeURIComponent(c.id) +
+      '" target="_blank" rel="noopener">📘 この論点をレジュメで復習<small>別のタブで開きます ↗</small></a>';
   }
 
   function reveal() {
