@@ -1,6 +1,6 @@
 {
- "updated": "2026-12-12 09:52",
- "updated_iso": "2026-12-12T09:52:02.063898+09:00",
+ "updated": "2026-12-15 00:49",
+ "updated_iso": "2026-12-15T00:49:40.633317+09:00",
  "currencies": [
   "USD",
   "EUR",
@@ -50,20 +50,20 @@
   "mufg": {
    "rates": {
     "USD": {
-     "tts": 162.59,
-     "ttb": 160.59
+     "tts": 162.39,
+     "ttb": 160.39
     },
     "EUR": {
-     "tts": 175.5,
-     "ttb": 172.5
+     "tts": 175.54,
+     "ttb": 172.54
     },
     "GBP": {
-     "tts": 212.73,
-     "ttb": 204.73
+     "tts": 212.44,
+     "ttb": 204.44
     },
     "CNY": {
-     "tts": 24.48,
-     "ttb": 23.88
+     "tts": 24.44,
+     "ttb": 23.84
     },
     "IDR": {
      "tts": 0.0101,
@@ -71,8 +71,8 @@
      "is_ref": true
     },
     "KRW": {
-     "tts": 0.1234,
-     "ttb": 0.1194
+     "tts": 0.1243,
+     "ttb": 0.1203
     },
     "PHP": {
      "tts": 2.68,
@@ -80,42 +80,42 @@
      "ttb_is_ref": true
     }
    },
-   "fetched": "2026-12-12 09:52",
-   "asof": "2026-12-11"
+   "fetched": "2026-12-15 00:49",
+   "asof": "2026-12-14"
   },
   "smbc": {
    "rates": {
     "USD": {
-     "tts": 162.6,
-     "ttb": 160.6
+     "tts": 162.42,
+     "ttb": 160.42
     },
     "EUR": {
      "tts": 175.48,
      "ttb": 172.68
     },
     "GBP": {
-     "tts": 212.75,
-     "ttb": 204.75
+     "tts": 212.51,
+     "ttb": 204.51
     },
     "KRW": {
-     "tts": 0.1233
+     "tts": 0.1243
     },
     "TWD": {
-     "tts": 5.0082
+     "tts": 5.0044
     },
     "CNY": {
-     "tts": 24.49,
-     "ttb": 23.89
+     "tts": 24.44,
+     "ttb": 23.84
     },
     "PHP": {
-     "tts": 2.66
+     "tts": 2.67
     },
     "IDR": {
      "tts": 0.01
     }
    },
-   "fetched": "2026-12-12 09:52",
-   "asof": "2026-12-11"
+   "fetched": "2026-12-15 00:49",
+   "asof": "2026-12-14"
   },
   "sbi": {
    "rates": {
@@ -145,74 +145,75 @@
   "wise": {
    "rates": {
     "USD": {
-     "mid": 161.375,
-     "tts": 162.552,
+     "mid": 161.87,
+     "tts": 163.05,
      "fee_pct": 0.73,
      "fee_flat": 265.0,
      "payout": "BANK_TRANSFER"
     },
     "EUR": {
-     "mid": 174.035,
-     "tts": 175.254,
+     "mid": 173.92,
+     "tts": 175.138,
      "fee_pct": 0.7,
      "fee_flat": 184.0,
      "payout": "BANK_TRANSFER"
     },
     "GBP": {
-     "mid": 208.504,
-     "tts": 210.047,
+     "mid": 208.205,
+     "tts": 209.746,
      "fee_pct": 0.74,
      "fee_flat": 188.0,
      "payout": "BANK_TRANSFER"
     },
     "CNY": {
-     "mid": 24.149,
-     "tts": 24.4534,
+     "mid": 24.177,
+     "tts": 24.4817,
      "fee_pct": 1.26,
      "fee_flat": 606.0,
      "payout": "BANK_TRANSFER"
     },
     "TWD": {
-     "mid": 4.88143,
-     "tts": 4.98492,
+     "mid": 4.89625,
+     "tts": 5.00005,
      "fee_pct": 2.12,
      "fee_flat": 2026.0,
      "payout": "BANK_TRANSFER"
     },
     "KRW": {
-     "mid": 0.121614,
-     "tts": 0.122794,
+     "mid": 0.1223,
+     "tts": 0.123486,
      "fee_pct": 0.97,
      "fee_flat": 353.0,
      "payout": "BANK_TRANSFER"
     },
     "VND": {
-     "mid": 0.0061859,
-     "tts": 0.00624472,
+     "mid": 0.00621562,
+     "tts": 0.00627472,
      "fee_pct": 0.95,
      "fee_flat": 305.0,
      "payout": "BANK_TRANSFER"
     },
     "IDR": {
-     "mid": 0.00876701,
-     "tts": 0.00883447,
+     "mid": 0.00879175,
+     "tts": 0.0088594,
      "fee_pct": 0.77,
      "fee_flat": 214.0,
      "payout": "BANK_TRANSFER"
     },
     "PHP": {
-     "mid": 2.51824,
-     "tts": 2.54092,
+     "mid": 2.52447,
+     "tts": 2.54721,
      "fee_pct": 0.9,
      "fee_flat": 187.0,
      "payout": "BANK_TRANSFER"
     }
    },
-   "fetched": "2026-12-12 09:52",
-   "asof": "2026-12-12"
+   "fetched": "2026-12-15 00:49",
+   "asof": "2026-12-15"
   }
  },
  "errors": {
-  "mizuho": "https://www.mizuhobank.co.jp/market/index.html: browser parsed 0 rows"
+  "mizuho": "https://www.mizuhobank.co.jp/market/index.html: browser parsed 0 rows",
+  "sbi": "TimeoutError('Page.wait_for_selector: Timeout 30000ms exceeded.\\nCall log:\\n  - waiting for locator(\".form-exchange [name=\\\\\"json\\\\\"]\")\\n')"
  }
 }
