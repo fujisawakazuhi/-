@@ -6,10 +6,15 @@ Claudeの定期タスク（Googleスプレッドシート連携）が使う。�
 毎回「シートにある最新の数日分」を書き直し、それ以降の新しい日付を追記する
 （遅れて取得された値や、みずほの手動更新も反映されるように）。
 
-  python3 scripts/sheet_rows.py plan --sheet-dates a_col.json [--csv tools/bankrate/history.csv]
-      a_col.json: get_values('日次レート'!A:A) の結果（{"values": [[...], ...]} でも [[...], ...] でも可）
+  python3 scripts/sheet_rows.py window [--csv tools/bankrate/history.csv]
+      読むべきA列の範囲（CSVの行数から見たシート末尾付近だけ）を出力: {"range": "...", "start": 行番号}
+  python3 scripts/sheet_rows.py plan --sheet-dates a_col.json --start 行番号 [--csv tools/bankrate/history.csv]
+      a_col.json: get_values(window の range) の結果（{"values": [[...], ...]} でも [[...], ...] でも可）
+      --start は window の start（A:A 全体を読んだときは 1）
       出力(JSON): start_row / clear_range / write_range / rows / values
         → clear_range を batch_clear_values でクリアし、write_range に values を update_values で書く
+      シートがCSVと大きくずれていて末尾が範囲内に無いときは {"need_full_read": true} を返す
+        → '日次レート'!A:A 全体を読み、--start 1 でやり直す
   python3 scripts/sheet_rows.py verify --plan plan.json --written written.json
       written.json: 書き込み後に get_values(plan の check_range) した結果。plan の values と照合する。
 """
@@ -50,23 +55,47 @@ def read_csv(path):
     return rows[0], rows[1:]
 
 
+WINDOW = 90     # window で読む行数の片側（9行/日 × 10日分）
+
+
+def window(args):
+    _, rows = read_csv(args.csv)
+    expect_last = len(rows) + 1          # 見出し1行＋データ行
+    lo = max(1, expect_last - WINDOW)
+    hi = expect_last + WINDOW
+    json.dump({"range": f"'{TAB}'!A{lo}:A{hi}", "start": lo}, sys.stdout, ensure_ascii=False)
+    print()
+
+
 def plan(args):
     header, rows = read_csv(args.csv)
-    col_a = load_values(args.sheet_dates)
-    sheet_dates = [norm_date(r[0]) if r else None for r in col_a]  # 1行目は見出し
-    data_dates = [d for d in sheet_dates[1:] if d]
-    if not col_a:
+    part = load_values(args.sheet_dates)
+    start = args.start
+    # 行番号 → 日付（見出し行・空行は None）
+    sheet = {}
+    for k, r in enumerate(part):
+        rn = start + k
+        sheet[rn] = norm_date(r[0]) if (r and rn > 1) else None
+    filled = [rn for rn, d in sheet.items() if d]
+    if start > 1:
+        # 部分読みの場合：末尾が範囲内にあり、直近の日付が十分に見えていること
+        window_len = WINDOW * 2 + 1
+        if not filled or len(part) >= window_len or len({sheet[rn] for rn in filled}) < args.overlap:
+            json.dump({"need_full_read": True}, sys.stdout)
+            print()
+            return
+    if start == 1 and not part:
         start_row, cutoff, out = 1, "", [header]
     else:
-        uniq = sorted(set(data_dates))
+        uniq = sorted({sheet[rn] for rn in filled})
         cutoff = uniq[-args.overlap] if len(uniq) >= args.overlap else (uniq[0] if uniq else "")
         start_row = None
-        for i, d in enumerate(sheet_dates[1:], start=2):
-            if d and d >= cutoff:
-                start_row = i
+        for rn in sorted(filled):
+            if sheet[rn] >= cutoff:
+                start_row = rn
                 break
         if start_row is None:
-            start_row = len(col_a) + 1
+            start_row = max(2, start + len(part))
         out = []
     out += [[cell(v) for v in r] for r in rows if r and r[0] >= cutoff]
     end_row = start_row + len(out) - 1
@@ -122,14 +151,20 @@ def verify(args):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
+    w = sub.add_parser("window")
+    w.add_argument("--csv", default="tools/bankrate/history.csv")
     a = sub.add_parser("plan")
     a.add_argument("--sheet-dates", required=True)
+    a.add_argument("--start", type=int, default=1)
     a.add_argument("--csv", default="tools/bankrate/history.csv")
     a.add_argument("--overlap", type=int, default=OVERLAP)
     b = sub.add_parser("verify")
     b.add_argument("--plan", required=True)
     b.add_argument("--written", required=True)
     args = ap.parse_args()
+    if args.cmd == "window":
+        window(args)
+        return 0
     if args.cmd == "plan":
         plan(args)
         return 0
