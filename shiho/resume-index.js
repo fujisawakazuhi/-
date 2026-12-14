@@ -1,2 +1,2 @@
 /* レジュメのある科目（自動生成：scripts/build_resume.py）。petit.js が答えの下にリンクを出す。 */
-window.PETIT_RESUME = {"minso": 1};
+window.PETIT_RESUME = {"minpo": 1, "minso": 1};
