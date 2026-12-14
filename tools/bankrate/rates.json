@@ -1,6 +1,6 @@
 {
- "updated": "2026-12-15 00:49",
- "updated_iso": "2026-12-15T00:49:40.633317+09:00",
+ "updated": "2026-12-15 01:25",
+ "updated_iso": "2026-12-15T01:25:24.327269+09:00",
  "currencies": [
   "USD",
   "EUR",
@@ -16,26 +16,29 @@
   "mizuho": {
    "rates": {
     "USD": {
-     "tts": 162.57,
-     "ttb": 160.57
+     "tts": 162.42,
+     "ttb": 160.42
     },
     "GBP": {
-     "tts": 212.67,
-     "ttb": 204.67
+     "tts": 212.49,
+     "ttb": 204.49
     },
     "EUR": {
-     "tts": 175.49,
-     "ttb": 172.49
+     "tts": 175.54,
+     "ttb": 172.54
     },
     "CNY": {
-     "tts": 24.48,
-     "ttb": 23.88
+     "tts": 24.44,
+     "ttb": 23.84
+    },
+    "PHP": {
+     "tts": 2.64
     },
     "TWD": {
      "ref": 4.89
     },
     "KRW": {
-     "ref": 0.1214
+     "ref": 0.1223
     },
     "IDR": {
      "ref": 0.0088
@@ -44,8 +47,8 @@
      "ref": 0.0062
     }
    },
-   "fetched": "2026-12-11 17:36",
-   "asof": "2026-12-11"
+   "fetched": "2026-12-15 01:25",
+   "asof": "2026-12-14"
   },
   "mufg": {
    "rates": {
@@ -80,7 +83,7 @@
      "ttb_is_ref": true
     }
    },
-   "fetched": "2026-12-15 00:49",
+   "fetched": "2026-12-15 01:25",
    "asof": "2026-12-14"
   },
   "smbc": {
@@ -114,7 +117,7 @@
      "tts": 0.01
     }
    },
-   "fetched": "2026-12-15 00:49",
+   "fetched": "2026-12-15 01:25",
    "asof": "2026-12-14"
   },
   "sbi": {
@@ -145,75 +148,74 @@
   "wise": {
    "rates": {
     "USD": {
-     "mid": 161.87,
-     "tts": 163.05,
+     "mid": 161.83,
+     "tts": 163.01,
      "fee_pct": 0.73,
      "fee_flat": 265.0,
      "payout": "BANK_TRANSFER"
     },
     "EUR": {
-     "mid": 173.92,
-     "tts": 175.138,
+     "mid": 173.94,
+     "tts": 175.158,
      "fee_pct": 0.7,
      "fee_flat": 184.0,
      "payout": "BANK_TRANSFER"
     },
     "GBP": {
-     "mid": 208.205,
-     "tts": 209.746,
+     "mid": 208.251,
+     "tts": 209.792,
      "fee_pct": 0.74,
      "fee_flat": 188.0,
      "payout": "BANK_TRANSFER"
     },
     "CNY": {
-     "mid": 24.177,
-     "tts": 24.4817,
+     "mid": 24.1749,
+     "tts": 24.4795,
      "fee_pct": 1.26,
      "fee_flat": 606.0,
      "payout": "BANK_TRANSFER"
     },
     "TWD": {
-     "mid": 4.89625,
-     "tts": 5.00005,
+     "mid": 4.89697,
+     "tts": 5.00079,
      "fee_pct": 2.12,
      "fee_flat": 2026.0,
      "payout": "BANK_TRANSFER"
     },
     "KRW": {
-     "mid": 0.1223,
-     "tts": 0.123486,
+     "mid": 0.122265,
+     "tts": 0.123451,
      "fee_pct": 0.97,
      "fee_flat": 353.0,
      "payout": "BANK_TRANSFER"
     },
     "VND": {
-     "mid": 0.00621562,
-     "tts": 0.00627472,
+     "mid": 0.00621407,
+     "tts": 0.00627316,
      "fee_pct": 0.95,
      "fee_flat": 305.0,
      "payout": "BANK_TRANSFER"
     },
     "IDR": {
-     "mid": 0.00879175,
-     "tts": 0.0088594,
+     "mid": 0.00879082,
+     "tts": 0.00885847,
      "fee_pct": 0.77,
      "fee_flat": 214.0,
      "payout": "BANK_TRANSFER"
     },
     "PHP": {
-     "mid": 2.52447,
-     "tts": 2.54721,
+     "mid": 2.52412,
+     "tts": 2.54685,
      "fee_pct": 0.9,
      "fee_flat": 187.0,
      "payout": "BANK_TRANSFER"
     }
    },
-   "fetched": "2026-12-15 00:49",
+   "fetched": "2026-12-15 01:25",
    "asof": "2026-12-15"
   }
  },
  "errors": {
-  "mizuho": "https://www.mizuhobank.co.jp/market/index.html: browser parsed 0 rows",
   "sbi": "TimeoutError('Page.wait_for_selector: Timeout 30000ms exceeded.\\nCall log:\\n  - waiting for locator(\".form-exchange [name=\\\\\"json\\\\\"]\")\\n')"
  }
 }
