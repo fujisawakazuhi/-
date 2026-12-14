@@ -807,7 +807,8 @@ def write_csv_and_index(stamp):
 
 def update_history(banks, now, max_back=7):
     """各ソースの基準日（asof）の日次スナップショットを、その日の最新値で上書きする。
-    基準日が不明なソースや、古すぎる（前回値の持ち越し）ものは記録しない。"""
+    基準日が不明なソースや、古すぎる（前回値の持ち越し）ものは記録しない。
+    土日は記録しない（平日のスケジュールが深夜に遅れて走った分で、SBI・Wiseだけの日ができるため）。"""
     today = now.date()
     stamp = now.strftime("%Y-%m-%d %H:%M")
     by_date = {}
@@ -816,7 +817,8 @@ def update_history(banks, now, max_back=7):
         d = (info.get("asof") or "")[:10]
         if not info.get("rates") or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", d):
             continue
-        if not (0 <= (today - datetime.date.fromisoformat(d)).days <= max_back):
+        dd = datetime.date.fromisoformat(d)
+        if not (0 <= (today - dd).days <= max_back) or dd.weekday() >= 5:
             continue
         c = compact(info["rates"])
         if c:
@@ -843,17 +845,6 @@ def update_history(banks, now, max_back=7):
 def main():
     now = datetime.datetime.now(JST)
     out, errors, meta = {}, {}, {}
-    try:
-        for name, fn in (("mizuho", get_mizuho), ("mufg", get_mufg), ("smbc", get_smbc),
-                         ("sbi", get_sbi), ("wise", get_wise)):
-            try:
-                fn(out, errors, meta)
-            except Exception as e:  # 1ソースの想定外エラーで全体を止めない
-                errors[name] = f"unexpected: {e!r}"[:300]
-                print("unexpected error in", name, repr(e))
-    finally:
-        close_browser()
-
     # 前回値の読み込み（失敗したソースは前回値を残す）
     prev = {}
     try:
@@ -861,6 +852,23 @@ def main():
             prev = json.load(f).get("banks", {})
     except Exception:
         pass
+    # みずほは当日分が取れていれば再取得しない（読み取りプロキシの回数制限を避ける）
+    skip = set()
+    if (prev.get("mizuho") or {}).get("asof") == now.strftime("%Y-%m-%d"):
+        skip.add("mizuho")
+        print("mizuho: today's rates already fetched, skipping")
+    try:
+        for name, fn in (("mizuho", get_mizuho), ("mufg", get_mufg), ("smbc", get_smbc),
+                         ("sbi", get_sbi), ("wise", get_wise)):
+            if name in skip:
+                continue
+            try:
+                fn(out, errors, meta)
+            except Exception as e:  # 1ソースの想定外エラーで全体を止めない
+                errors[name] = f"unexpected: {e!r}"[:300]
+                print("unexpected error in", name, repr(e))
+    finally:
+        close_browser()
 
     stamp = now.strftime("%Y-%m-%d %H:%M")
     banks = {}
