@@ -272,65 +272,56 @@ def page_date(text, max_back=10):
     return best.isoformat() if best else None
 
 
-def get_mizuho(out, errors, meta):
+def get_mizuho(out, errors, meta, have_asof=None):
+    """みずほの公表PDF（fx-quotationYYMMDD.pdf）。直接はクラウドIPから403のため読み取りプロキシ経由。
+    GitHubの定期実行は翌日未明まで遅れることがあるので、当日分が未公表なら前営業日分も試す。
+    have_asof（取得済みの基準日）以前の日付は取りに行かない。"""
     last = None
-    # 0) 公表PDF（日付入りURLが予測可能）
-    today = datetime.datetime.now(JST)
-    ymd = today.strftime("%y%m%d")
-    dated = today.strftime("%Y-%m-%d")
-    pdf_urls = [
-        f"https://www.mizuhobank.co.jp/market/historical/backnumber_b/pdf/fx-quotation{ymd}.pdf",
-        "https://www.mizuhobank.co.jp/market/pdf/fx-quotation.pdf",
-        "https://www.mizuhobank.co.jp/market/pdf/relatedrate.pdf",
-    ]
-    for url in pdf_urls:
+    now = datetime.datetime.now(JST)
+    days = []
+    for back in range(0, 5):
+        dt = (now - datetime.timedelta(days=back)).date()
+        if dt.weekday() >= 5:
+            continue
+        if have_asof and dt.isoformat() <= have_asof:
+            break
+        days.append(dt)
+        if len(days) >= 2:
+            break
+    if not days:
+        print("mizuho: already have", have_asof, "- nothing newer to fetch")
+        return
+    for dt in days:
+        ymd = dt.strftime("%y%m%d")
+        target = f"https://www.mizuhobank.co.jp/market/historical/backnumber_b/pdf/fx-quotation{ymd}.pdf"
+        # 0) 公表PDFを直接（通常は403）
         try:
-            raw = fetch(url, referer="https://www.mizuhobank.co.jp/market/index.html")
-            print("--- mizuho pdf", url, "bytes", len(raw), "magic", raw[:5])
-            if raw[:4] != b"%PDF":
-                last = f"{url}: not a PDF"
-                continue
-            text = pdf_text(raw)
-            rates = parse_mizuho_text(text)
-            if rates:
-                print("mizuho pdf parsed:", rates)
-                out["mizuho"] = rates
-                meta["mizuho"] = {"asof": dated if ymd in url else guess_asof(10)}
-                return
-            last = f"{url}: pdf parsed 0 rows"
+            raw = fetch(target, referer="https://www.mizuhobank.co.jp/market/index.html")
+            if raw[:4] == b"%PDF":
+                rates = parse_mizuho_text(pdf_text(raw))
+                if rates:
+                    print("mizuho pdf parsed:", dt, rates)
+                    out["mizuho"] = rates
+                    meta["mizuho"] = {"asof": dt.isoformat()}
+                    return
+            last = f"{target}: not a PDF / parsed 0"
         except Exception as e:
-            last = f"{url}: {e!r}"
+            last = f"{target}: {e!r}"
             print("mizuho pdf fail", last)
-    # 0.5) 読み取りプロキシ経由（みずほは全クラウドIPを遮断しているため別経路で取得）
-    for target in (
-        f"https://www.mizuhobank.co.jp/market/historical/backnumber_b/pdf/fx-quotation{ymd}.pdf",
-        "https://www.mizuhobank.co.jp/market/csv/quote.csv",
-        "https://www.mizuhobank.co.jp/market/quote.csv",
-    ):
-        url = "https://r.jina.ai/" + target
+        # 0.5) 読み取りプロキシ経由
         try:
-            text = fetch(url, timeout=60).decode("utf-8", errors="replace")
+            text = fetch("https://r.jina.ai/" + target, timeout=60).decode("utf-8", errors="replace")
             print("--- mizuho via reader", target, "len", len(text))
             rates = parse_mizuho_text(text)
             if len(rates) >= 2:
-                print("mizuho via reader parsed:", rates)
+                print("mizuho via reader parsed:", dt, rates)
                 out["mizuho"] = rates
-                meta["mizuho"] = {"asof": dated if ymd in target else guess_asof(10)}
+                meta["mizuho"] = {"asof": dt.isoformat()}
                 return
             last = f"reader {target}: parsed {len(rates)}"
         except Exception as e:
             last = f"reader {target}: {e!r}"
             print("mizuho reader fail", last)
-    # 0.7) 転載サイトの探索（構造確認用ログ）
-    try:
-        html = decode_jp(fetch("https://fx.sauda.net/"))
-        links = re.findall(r'href="([^"]+)"[^>]*>([^<]{0,40})', html)
-        hits = [(h, t) for h, t in links if "mizuho" in h.lower() or "みずほ" in t]
-        print("sauda probe hits:", hits[:10])
-        m = re.search(r"<title>([^<]+)</title>", html)
-        print("sauda title:", m.group(1) if m else "?")
-    except Exception as e:
-        print("sauda probe fail", repr(e))
     # 1) 素のHTTP（速い）
     for url in (
         "https://www.mizuhobank.co.jp/market/csv/quote.csv",
@@ -852,16 +843,12 @@ def main():
             prev = json.load(f).get("banks", {})
     except Exception:
         pass
-    # みずほは当日分が取れていれば再取得しない（読み取りプロキシの回数制限を避ける）
-    skip = set()
-    if (prev.get("mizuho") or {}).get("asof") == now.strftime("%Y-%m-%d"):
-        skip.add("mizuho")
-        print("mizuho: today's rates already fetched, skipping")
+    # みずほは取得済みの基準日より新しい日付だけを取りに行く（読み取りプロキシの回数制限を避ける）
+    mz_have = (prev.get("mizuho") or {}).get("asof")
     try:
-        for name, fn in (("mizuho", get_mizuho), ("mufg", get_mufg), ("smbc", get_smbc),
+        for name, fn in (("mizuho", lambda o, e, m: get_mizuho(o, e, m, have_asof=mz_have)),
+                         ("mufg", get_mufg), ("smbc", get_smbc),
                          ("sbi", get_sbi), ("wise", get_wise)):
-            if name in skip:
-                continue
             try:
                 fn(out, errors, meta)
             except Exception as e:  # 1ソースの想定外エラーで全体を止めない
