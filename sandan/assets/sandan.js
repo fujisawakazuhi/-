@@ -203,7 +203,33 @@
       "<li>各列の見出しの ⓘ に正式名称・最終改正、⏳ に未施行の改正があります。</li>" +
       (multi ? "<li>" + data.labels.reg + "の列は見出しの ▾ から表示する府令を選べます。</li>" : "") +
       "</ul><small>収録：" + COLS.map(function (c) { return data.labels[c] + " " + data.counts[c] + "条"; }).join("・") +
-      "／データ更新日 " + esc(data.updated || "") + "（e-Gov法令API・毎週自動更新）</small>";
+      "／最終更新日 " + esc(ymdJP(data.updated)) + "（e-Gov法令APIから毎週自動で取得）</small>";
+  }
+
+  // 最終更新日（内容が変わった日）と最終確認日（毎週e-Govと照合した日）を見出しの横に表示
+  function ymdJP(ymd) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(ymd || "");
+    return m ? +m[1] + "年" + (+m[2]) + "月" + (+m[3]) + "日" : (ymd || "");
+  }
+  function showUpdated(hp) {
+    var row = document.querySelector(".sd-titlerow");
+    if (!row) return;
+    var el = document.createElement("span");
+    el.className = "sd-upd";
+    row.insertBefore(el, hp || null);
+    function put(meta) {
+      var up = (meta && meta.updated) || data.updated || "";
+      var ck = meta && meta.checked;
+      el.innerHTML = "📅 最終更新日 <b>" + esc(ymdJP(up)) + "</b>" +
+        (ck ? '<small>（毎週e-Govで改正を確認・最終確認 ' + esc(ymdJP(ck)) + "）</small>" : "");
+      el.title = "最終更新日＝条文や対応付けの内容が最後に変わった日。各列の見出しには、どの時点で施行されている内容かを表示しています。";
+    }
+    put(null);
+    var src = app.getAttribute("data-src").replace(/data\.json$/, "meta.json");
+    fetch(src + "?ts=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (m) { if (m) put(m); })
+      .catch(function () {});
   }
 
   function render() {
@@ -546,6 +572,7 @@
       render();
       var hp = document.getElementById("sdHelp");
       if (hp) hp.innerHTML = hint("？ 使い方", helpHTML(), "help");
+      showUpdated(hp);
     })
     .catch(function (e) {
       app.innerHTML = '<div class="sd-loading">データを読み込めませんでした。</div>';

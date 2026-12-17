@@ -8,6 +8,9 @@
 main.sd-wrap{max-width:1880px;padding-top:14px;padding-bottom:30px}
 .sd-titlerow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-bottom:10px}
 .sd-titlerow h1.page-title{margin:0;font-size:22px}
+.sd-upd{font-size:12.5px;color:var(--muted);display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:0 4px}
+.sd-upd b{color:var(--ink);font-weight:700}
+.sd-upd small{font-size:11.5px}
 
 /* ---- カーソルを置くと出る小窓（タップでも開く） ---- */
 .hint{position:relative;display:inline-flex;align-items:center;cursor:help;outline:none;flex:none}

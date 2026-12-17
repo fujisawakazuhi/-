@@ -40,14 +40,16 @@ SETS = [
         "labels": {"reg": "内閣府令"},
         # 第三段は業態ごとの内閣府令（法の章立ての順）。見つからない府令は飛ばす
         "regs": [
-            {"key": "pre", "short": "前払式府令", "title": "前払式支払手段に関する内閣府令"},
-            {"key": "idou", "short": "資金移動業府令", "title": "資金移動業者に関する内閣府令"},
-            {"key": "denshi", "short": "電子決済手段府令", "title": "電子決済手段等取引業者に関する内閣府令"},
-            {"key": "ango", "short": "暗号資産府令", "title": "暗号資産交換業者に関する内閣府令"},
-            {"key": "chukai", "short": "仲介業府令", "title": "電子決済手段・暗号資産サービス仲介業者に関する内閣府令"},
-            {"key": "bunseki", "short": "為替取引分析業府令", "title": "為替取引分析業者に関する内閣府令"},
-            {"key": "seisan", "short": "資金清算機関府令", "title": "資金清算機関に関する内閣府令"},
+            {"key": "pre", "short": "前払式府令", "title": "前払式支払手段に関する内閣府令", "chap": "第二章　前払式支払手段"},
+            {"key": "idou", "short": "資金移動業府令", "title": "資金移動業者に関する内閣府令", "chap": "第三章　資金移動"},
+            {"key": "denshi", "short": "電子決済手段府令", "title": "電子決済手段等取引業者に関する内閣府令", "chap": "第三章の二　電子決済手段等"},
+            {"key": "ango", "short": "暗号資産府令", "title": "暗号資産交換業者に関する内閣府令", "chap": "第三章の三　暗号資産"},
+            {"key": "chukai", "short": "仲介業府令", "title": "電子決済手段・暗号資産サービス仲介業者に関する内閣府令", "chap": "第三章の四　電子決済手段・暗号資産サービス仲介業"},
+            {"key": "bunseki", "short": "為替取引分析業府令", "title": "為替取引分析業者に関する内閣府令", "chap": "第四章　為替取引分析"},
+            {"key": "seisan", "short": "資金清算機関府令", "title": "資金清算機関に関する内閣府令", "chap": "第四章の二　資金清算"},
         ],
+        # 対応付けの改良版（見出しの一致・第1文の引用・同じ章の見出し語・直前の条の順で判定）
+        "smart": True,
     },
 ]
 
@@ -244,6 +246,28 @@ def block_text(e):
     return "\n".join(p for p in parts if p)
 
 
+def table_lines(ts):
+    """表（TableStruct）を、題名・表・備考の行にする"""
+    out = []
+    tt = ts.find("TableStructTitle")
+    if tt is not None and text_of(tt):
+        out.append(["cap", "", text_of(tt)])
+    out.append(table_line(ts))
+    for rm in ts.findall("Remarks"):
+        remark_lines(rm, out)
+    return out
+
+
+def remark_lines(rm, lines):
+    for s in rm:
+        if s.tag == "RemarksLabel":
+            lines.append(["cap", "", text_of(s)])
+        elif s.tag == "Sentence":
+            lines.append(["p", "", text_of(s)])
+        elif s.tag == "Item":
+            item_lines(s, 1, lines)
+
+
 def table_line(ts):
     rows, head = [], 0
     for tr in ts.iter():
@@ -264,7 +288,7 @@ def item_lines(el, depth, lines):
         if re.fullmatch(r"Subitem\d+", c.tag):
             item_lines(c, depth + 1, lines)
         elif c.tag == "TableStruct":
-            lines.append(table_line(c))
+            lines.extend(table_lines(c))
         elif c.tag == "List":
             list_lines(c, depth + 1, lines)
 
@@ -286,7 +310,7 @@ def para_lines(p, lines):
         if c.tag == "Item":
             item_lines(c, 1, lines)
         elif c.tag == "TableStruct":
-            lines.append(table_line(c))
+            lines.extend(table_lines(c))
         elif c.tag == "List":
             list_lines(c, 1, lines)
         elif c.tag in ("StyleStruct", "FigStruct", "FormatStruct"):
@@ -325,17 +349,11 @@ def parse_law(law_el):
         rel = text_of(a.find("RelatedArticleNum"))
         for c in a:
             if c.tag == "TableStruct":
-                lines.append(table_line(c))
+                lines.extend(table_lines(c))
             elif c.tag == "Item":
                 item_lines(c, 1, lines)
             elif c.tag in ("Remarks",):
-                for s in c:
-                    if s.tag == "RemarksLabel":
-                        lines.append(["cap", "", text_of(s)])
-                    elif s.tag == "Sentence":
-                        lines.append(["p", "", text_of(s)])
-                    elif s.tag == "Item":
-                        item_lines(s, 1, lines)
+                remark_lines(c, lines)
         appdx.append({"k": f"appdx{i + 1}", "t": text_of(a.find("AppdxTableTitle")) or "別表",
                       "c": rel, "L": lines, "path": []})
     title = text_of(body.find("LawTitle"))
@@ -406,10 +424,126 @@ def refs_in(a):
     return out
 
 
-def build_rows(L, O, R):
+# ---- 改良版の対応付け（cfg の "smart"）----
+# 第1文に引用がない条だけに使う：（この条の見出しの語, 同じ章で探す法の条の見出し）
+# 3つ目の要素が True のものは章をまたいで探す（経由官庁 → 雑則の「権限の委任」）
+KW_RULES = [
+    (re.compile(r"漏えい|非公開情報|安全管理"), re.compile(r"情報の(?:安全|適切な)管理"), False),
+    (re.compile(r"委託(?!を受け)"), re.compile(r"委託先に対する指導|委託の禁止"), False),
+    (re.compile(r"利用者(?!情報)|説明|誤認|受取証書|情報の提供"), re.compile(r"利用者の保護等に関する措置"), False),
+    (re.compile(r"取引記録|帳簿|勘定元帳"), re.compile(r"帳簿書類"), False),
+    (re.compile(r"経由"), re.compile(r"^権限の委任$"), True),
+]
+KANJI = re.compile(r"[㐀-鿿々〆]")
+
+
+def cap_text(a):
+    return re.sub(r"^[（(]|[）)]$", "", (a.get("c") or "").strip())
+
+
+def first_sentence_text(a):
+    for ln in a.get("L") or []:
+        if ln[0] == "p":
+            return ln[2]
+    return ""
+
+
+def cap_hit(law_cap, cap):
+    """法の条の見出し（末尾の「等」は除く）が、この条の見出しに語として含まれる長さ。0なら不一致。
+    2文字以下の見出しは完全一致のみ。直前が漢字の位置での一致（「変更登録の申請」中の「登録の申請」など）は数えない。"""
+    lc = re.sub(r"等$", "", law_cap or "")
+    if not lc or not cap:
+        return 0
+    if lc == cap or law_cap == cap:
+        return len(lc)
+    if len(lc) < 3:
+        return 0
+    i = cap.find(lc)
+    while i >= 0:
+        if i == 0 or not KANJI.match(cap[i - 1]):
+            return len(lc)
+        i = cap.find(lc, i + 1)
+    return 0
+
+
+def lcs_len(a, b):
+    """最長共通部分文字列の長さ"""
+    best = 0
+    prev = [0] * (len(b) + 1)
+    for ca in a:
+        cur = [0] * (len(b) + 1)
+        for j, cb in enumerate(b, 1):
+            if ca == cb:
+                cur[j] = prev[j - 1] + 1
+                best = max(best, cur[j])
+        prev = cur
+    return best
+
+
+def build_rows(L, O, R, homes=None, smart=False):
     law_keys = [a["k"] for a in L["arts"]]
     law_set = set(law_keys) | {"appdx"}
     ord_keys = {a["k"] for a in O["arts"]}
+
+    law_cap = {a["k"]: cap_text(a) for a in L["arts"]}
+    law_chap = {a["k"]: (a.get("path") or [""])[0] for a in L["arts"]}
+
+    def smart_row(a, cands, first, home, prev):
+        """改良版：(行, 引用によらず順番で置いたか)。
+        cands は引用先の行（括弧外→括弧内の順）、first は第1文の括弧外の引用先の行"""
+        cap = cap_text(a)
+        in_home = (lambda k: law_chap.get(k) == home) if home else (lambda k: True)
+        # 1) 引用している法の条（同じ章）のうち、見出しがこの条の見出しに語として含まれるもの。
+        #    第1文の引用先の見出しの方がよく似ている場合（「変更登録の申請」と「変更登録等」など）はそちらを優先
+        hits = [(cap_hit(law_cap.get(k, ""), cap), k) for k in cands if in_home(k)]
+        hits = [x for x in hits if x[0]]
+        if hits:
+            n, k = max(hits, key=lambda x: x[0])
+            if not first or first[0] == k or n > lcs_len(cap, law_cap.get(first[0], "")):
+                return k, False
+        # 2) 第1文の括弧外の引用（委任元であることが多い）
+        if first:
+            return first[0], False
+        if "appdx" in a["k"]:
+            return "appdx", True
+        # 3) 同じ章（施行令は直前の条と同じ章）で、見出しがこの条の見出しに語として含まれる法の条
+        chap = home or (law_chap.get(prev) if prev else None)
+        pool = [k for k in law_keys if not chap or law_chap.get(k) == chap]
+        hits = [(cap_hit(law_cap.get(k, ""), cap), k) for k in pool]
+        hits = [x for x in hits if x[0]]
+        if hits:
+            return max(hits, key=lambda x: x[0])[1], False
+        # 4) 見出しの語による対応（府令のみ。「準用金融商品取引法…」のような準用規定の細目は除く）
+        if home and "準用" not in first_sentence_text(a):
+            for pat, tgt, anywhere in KW_RULES:
+                if pat.search(cap):
+                    for k in (law_keys if anywhere else pool):
+                        if tgt.search(law_cap.get(k, "")):
+                            return k, False
+                    break
+        # 5) 直前の条と同じ行（後ろの方の引用は別の条への言及であることが多い）
+        if prev is not None:
+            return prev, True
+        # 6) 後ろの方の引用
+        if cands:
+            return cands[0], False
+        return (law_keys[0] if law_keys else "appdx"), True
+
+    def first_refs(a):
+        """第1文の括弧外の引用"""
+        txt, d, out = first_sentence_text(a), 0, []
+        depth = []
+        for ch in txt:
+            if ch == "（":
+                d += 1
+            depth.append(d)
+            if ch == "）":
+                d = max(0, d - 1)
+        for m in RE_REF.finditer(txt):
+            r = (m.group(1), ref_key(m))
+            if depth[m.start()] == 0 and r not in out:
+                out.append(r)
+        return out
 
     # 令の各条 → 行
     ord_row, ord_by_row = {}, {}
@@ -417,7 +551,12 @@ def build_rows(L, O, R):
     for a in O["arts"] + O["appdx"]:
         rs = [k for kind, k in refs_in(a) if kind == "法" and k in law_set]
         a["r"] = rs
-        if rs:
+        if smart:
+            first = [k for kind, k in first_refs(a) if kind == "法" and k in law_set]
+            row, nflag = smart_row(a, rs, first, None, prev if (O["arts"] and a is not O["arts"][0]) else None)
+            if nflag:
+                a["n"] = 1
+        elif rs:
             row = rs[0]
         else:
             row = "appdx" if a["k"].startswith("appdx") else prev
@@ -428,11 +567,35 @@ def build_rows(L, O, R):
 
     # 規則の各条 → 行
     reg_by_row, prev_by_s = {}, {}
+
+    def resolve(lst):
+        out = []
+        for kind, k in lst:
+            if kind == "法" and k in law_set:
+                out.append(k)
+            elif kind == "令" and k in ord_row:
+                out.append(ord_row[k])
+            elif kind == "令" and k == "appdx":
+                out.append("appdx")
+        return out
+
     for a in R["arts"] + R["appdx"]:
         prev = prev_by_s.get(a.get("s", ""), law_keys[0] if law_keys else "appdx")
         rs = refs_in(a)
         a["r"] = [k for kind, k in rs if kind == "法" and k in law_set]
         a["o"] = [k for kind, k in rs if kind == "令" and (k in ord_keys or k == "appdx")]
+        if smart:
+            home = (homes or {}).get(a.get("s", ""))
+            if home and not any(law_chap.get(k) == home for k in law_keys):
+                home = None  # 法の章立てが変わった場合は章で絞らない
+            row, nflag = smart_row(a, resolve(rs), resolve(first_refs(a)), home,
+                                   prev_by_s.get(a.get("s", "")))
+            if nflag:
+                a["n"] = 1
+            a["row"] = row
+            prev_by_s[a.get("s", "")] = row
+            reg_by_row.setdefault(row, []).append(a)
+            continue
         row = None
         for kind, k in rs:
             if kind == "法" and k in law_set:
@@ -504,6 +667,69 @@ def meta_summary(meta, law_id, title, num):
     return out
 
 
+WS = re.compile(r"[\s\u3000]+")
+OMIT_TAGS = ("StyleStruct", "FigStruct", "FormatStruct")
+
+
+def our_text(a, appdx=False):
+    # XML では条は「見出し→条名」、別表は「題名→関係条名」の順
+    out = [a.get("t", ""), a.get("c", "")] if appdx else [a.get("c", ""), a.get("t", "")]
+    for ln in a.get("L") or []:
+        if ln[0] == "tbl":
+            out += ["".join(r) for r in ln[2]]
+        elif ln[0] != "note":
+            out += [ln[1], ln[2]]
+    for sb in a.get("sub") or []:
+        out.append(our_text(sb, True))
+    return WS.sub("", "".join(out))
+
+
+def xml_text(el):
+    """要素内の全テキスト（ルビ・様式/図は除く）"""
+    parts = []
+
+    def rec(e):
+        if e.tag == "Rt" or e.tag in OMIT_TAGS:
+            if e.tail:
+                parts.append(e.tail)
+            return
+        if e.text:
+            parts.append(e.text)
+        for c in e:
+            rec(c)
+        if e.tail:
+            parts.append(e.tail)
+    rec(el)
+    # 最上位要素の tail は含めない
+    if el.tail and parts and parts[-1] == el.tail:
+        parts.pop()
+    return WS.sub("", "".join(parts))
+
+
+def check_text(law_el, arts, appdx):
+    """整形後の本文が原文（XML）の文字をすべて含んでいるかを条ごとに確かめ、差があればログに出す"""
+    body = law_el.find("LawBody")
+    xml_arts = [e for e in body.find("MainProvision").iter("Article")]
+    xml_apx = body.findall("AppdxTable")
+    bad = []
+    if len(xml_arts) != len(arts):
+        bad.append(f"article count xml {len(xml_arts)} != parsed {len(arts)}")
+    for e, a in zip(xml_arts, arts):
+        x, o = xml_text(e), our_text(a)
+        if x != o:
+            i = next((j for j in range(min(len(x), len(o))) if x[j] != o[j]), min(len(x), len(o)))
+            bad.append(f"{a.get('t')} xml[{i}:]={x[i:i + 40]!r} ours[{i}:]={o[i:i + 40]!r} (len {len(x)}/{len(o)})")
+    for e, a in zip(xml_apx, appdx):
+        x, o = xml_text(e), our_text(a, True)
+        if x != o:
+            i = next((j for j in range(min(len(x), len(o))) if x[j] != o[j]), min(len(x), len(o)))
+            bad.append(f"{a.get('t')} xml[{i}:]={x[i:i + 40]!r} ours[{i}:]={o[i:i + 40]!r} (len {len(x)}/{len(o)})")
+    print(f"  TEXT CHECK: articles {len(arts)}, appdx {len(appdx)}, mismatches {len(bad)}")
+    for b in bad[:40]:
+        print("   ", b)
+    return bad
+
+
 def load_part(title, law_id):
     if not law_id:
         law_id = search_id(title)
@@ -513,6 +739,10 @@ def load_part(title, law_id):
     law_el, meta = fetch_law(law_id)
     t, num, arts, appdx = parse_law(law_el)
     print(f"  parsed: {t} / {num} / articles {len(arts)} / appdx {len(appdx)}")
+    try:
+        check_text(law_el, arts, appdx)
+    except Exception as e:
+        print("  TEXT CHECK failed:", repr(e))
     if t != title:
         print("  WARNING: title mismatch:", t)
     return {"arts": arts, "appdx": appdx, "meta": meta_summary(meta, law_id, t, num)}
@@ -550,7 +780,8 @@ def build_set(cfg):
         raise RuntimeError("no regulation loaded")
     parts["reg"] = R
 
-    rows = build_rows(parts["law"], parts["ord"], parts["reg"])
+    homes = {rc["key"]: rc["chap"] for rc in regs_cfg if rc.get("chap")}
+    rows = build_rows(parts["law"], parts["ord"], parts["reg"], homes=homes, smart=bool(cfg.get("smart")))
 
     # 統計・診断
     for role in ("ord", "reg"):
@@ -610,12 +841,17 @@ def main():
             old = None
         if old and {k: v for k, v in old.items() if k != "updated"} == data:
             print("  unchanged:", out)
-            continue
-        data["updated"] = stamp
-        os.makedirs(os.path.dirname(out), exist_ok=True)
-        with open(out, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
-        print("  wrote:", out, os.path.getsize(out), "bytes")
+            updated = old.get("updated") or stamp
+        else:
+            data["updated"] = updated = stamp
+            os.makedirs(os.path.dirname(out), exist_ok=True)
+            with open(out, "w", encoding="utf-8") as f:
+                json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+            print("  wrote:", out, os.path.getsize(out), "bytes")
+        # 最終更新日（内容が変わった日）と最終確認日（e-Govと照合した日）。ページの見出しに表示する
+        with open(f"sandan/{cfg['id']}/meta.json", "w", encoding="utf-8") as f:
+            json.dump({"updated": updated, "checked": stamp}, f, ensure_ascii=False)
+            f.write("\n")
     if failed:
         sys.exit(1)
 
