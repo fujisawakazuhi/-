@@ -223,6 +223,14 @@
       elA = $("ptA"), elRow = $("ptRow"), elStats = $("ptStats"), elLv = $("ptLv"),
       elSheet = $("ptSheet"), elToast = $("ptToast");
   var elPanel = elSheet.querySelector(".pt-panel");
+  /* カード右上の「◀ 前の問題」（さっき答えた問題を見返す） */
+  var elBack = el("button", "pt-back", "◀ 前の問題");
+  elBack.type = "button";
+  elBack.id = "ptBack";
+  elBack.hidden = true;
+  elBack.setAttribute("aria-label", "さっき答えた問題を見返す");
+  elBack.addEventListener("click", function () { back(); });
+  elCard.querySelector(".pt-tags").appendChild(elBack);
 
   function esc(s) {
     return String(s).replace(/[&<>"]/g, function (c) {
@@ -312,6 +320,9 @@
 
   /* ---------------- 出題 ---------------- */
   var cur = null, phase = "q", recent = [];
+  /* さっき答えた問題（「◀ 前の問題」で見返す）。rv は見返している履歴の番号（-1 ならいまの問題を表示中）、
+     livePhase は見返しに入る前のいまの問題の状態 */
+  var HIST_MAX = 30, SKEY = "petit-yobi-tab", hist = [], rv = -1, livePhase = "q";
 
   function inSet(c) {
     var s = S.set;
@@ -344,16 +355,28 @@
 
   function next() { show(pick()); }
 
-  function show(c) {
-    cur = c;
+  function enter() {
     elCard.classList.remove("enter");
     void elCard.offsetWidth;
     elCard.classList.add("enter");
-    if (!c) { showEmpty(); return; }
+  }
+
+  function show(c) {
+    cur = c;
+    rv = -1;
+    elCard.classList.remove("rv");
+    enter();
+    if (!c) { showEmpty(); paintBack(); ssSave(); return; }
     recent.push(c.k);
     if (recent.length > 40) recent.shift();
     phase = "q";
+    renderQ(c);
+    paintBack();
+    ssSave();
+  }
 
+  /* 問題を出す（記録や出題の履歴は変えない。いまの問題に戻るときにも使う） */
+  function renderQ(c) {
     var T = TYPES[c.t];
     elType.className = "pt-tag t-" + c.t;
     elType.textContent = T.ico + " " + T.label;
@@ -381,6 +404,10 @@
         elRow.appendChild(b);
       });
     }
+    scrollToCard();
+  }
+
+  function scrollToCard() {
     var top = elCard.getBoundingClientRect().top;
     if (top < 0) window.scrollTo(0, Math.max(0, window.pageYOffset + top - 90));
   }
@@ -426,17 +453,36 @@
       '" target="_blank" rel="noopener">📘 この論点をレジュメで復習<small>別のタブで開きます ↗</small></a>';
   }
 
+  /* 自分で答えを思い出す形式の答え（穴埋めは問題文の空欄も開ける） */
+  function answerBody(c) {
+    if (c.t === "ana") {
+      Array.prototype.forEach.call(elQ.querySelectorAll(".pt-blank"), function (e) { e.classList.add("on"); });
+      return c.a ? fmt(c.a) : "";
+    }
+    return fmt(c.a);
+  }
+
+  /* ○×・えらぶ の答え合わせ（i: 押した選択肢の番号） */
+  function resultHtml(c, i) {
+    var right = c.t === "ox" ? (c.ans ? 0 : 1) : c.ans;
+    var labels = c.t === "ox" ? ["○", "×"] : c.ch;
+    var h = i === right ? '<span class="pt-res ok">⭕ 正解！</span>' : '<span class="pt-res ng">❌ ざんねん</span>';
+    h += '<ul class="pt-chs">';
+    labels.forEach(function (l, k) {
+      var cls = k === right ? "right" : (k === i ? "wrong" : "");
+      h += '<li class="' + cls + '">' + (k === right ? "✓ " : "") + esc(l) + "</li>";
+    });
+    return h + "</ul>" + fmt(c.e);
+  }
+
   function reveal() {
     if (phase !== "q" || !cur) return;
     phase = "a";
-    var c = cur, h = "";
-    if (c.t === "ana") {
-      Array.prototype.forEach.call(elQ.querySelectorAll(".pt-blank"), function (e) { e.classList.add("on"); });
-      if (c.a) h += fmt(c.a);
-    } else {
-      h += fmt(c.a);
-    }
-    elA.innerHTML = h + explain(c);
+    paintReveal(cur);
+    ssSave();
+  }
+  function paintReveal(c) {
+    elA.innerHTML = answerBody(c) + explain(c);
     elA.hidden = false;
     showField(c);
     elHint.textContent = "どれくらい言えた？";
@@ -453,6 +499,7 @@
     if (phase !== "a" || !cur) return;
     record(cur, g);
     score(g === 2, g + 1);
+    pushHist({ c: cur, g: g });
     next();
   }
 
@@ -461,22 +508,16 @@
     if (phase !== "q" || !cur) return;
     phase = "r";
     var c = cur;
-    var right = c.t === "ox" ? (c.ans ? 0 : 1) : c.ans;
-    var ok = i === right;
-    var labels = c.t === "ox" ? ["○", "×"] : c.ch;
-
+    var ok = i === (c.t === "ox" ? (c.ans ? 0 : 1) : c.ans);
     record(c, ok ? 2 : 0);
     score(ok, ok ? 3 : 1);
-
-    var h = ok ? '<span class="pt-res ok">⭕ 正解！</span>' : '<span class="pt-res ng">❌ ざんねん</span>';
-    h += '<ul class="pt-chs">';
-    labels.forEach(function (l, k) {
-      var cls = k === right ? "right" : (k === i ? "wrong" : "");
-      h += '<li class="' + cls + '">' + (k === right ? "✓ " : "") + esc(l) + "</li>";
-    });
-    h += "</ul>";
-    h += fmt(c.e);
-    elA.innerHTML = h + explain(c);
+    pushHist({ c: c, i: i });
+    paintResult(c, i);
+    paintBack();
+    ssSave();
+  }
+  function paintResult(c, i) {
+    elA.innerHTML = resultHtml(c, i) + explain(c);
     elA.hidden = false;
     showField(c);
     elHint.textContent = "";
@@ -484,6 +525,105 @@
 
     elRow.innerHTML = "";
     elRow.appendChild(btn("次へ ▶<small>カードをタップでも</small>", "main wide", next));
+  }
+
+  /* ---------------- さっきの問題を見返す ----------------
+     答えた問題を新しい順に最大 HIST_MAX 枚おぼえておき、カード右上の「◀ 前の問題」で見返す。
+     見返しは表示だけで、記録・XP・出やすさは変えない。「いまの問題に戻る」で元の状態（答える前／答えを見たところ／
+     答え合わせのところ）に戻る。履歴といまの問題はこのタブの sessionStorage にも置き、スマホでレジュメを別タブで
+     開いている間にこのタブが読み直されても元に戻せるようにする（タブを閉じると消える）。 */
+  function pushHist(e) {
+    hist.push(e);
+    if (hist.length > HIST_MAX) hist.shift();
+  }
+  /* 見返しの対象になる履歴の数（答え合わせ中のいまの問題は、もう履歴の最後に入っているので除く） */
+  function pastLen() { return hist.length - ((rv >= 0 ? livePhase : phase) === "r" ? 1 : 0); }
+  function backTarget() { return rv >= 0 ? rv - 1 : pastLen() - 1; }
+  function paintBack() { elBack.hidden = rv >= 0 || backTarget() < 0; }
+
+  function back() {
+    var k = backTarget();
+    if (k < 0) return;
+    if (rv < 0) livePhase = phase;
+    review(k);
+  }
+  function review(k) {
+    var e = hist[k], c = e.c, T = TYPES[c.t];
+    rv = k;
+    phase = "v";
+    enter();
+    elCard.classList.add("rv");
+    elCard.classList.remove("tap");
+    elType.className = "pt-tag t-" + c.t;
+    elType.textContent = T.ico + " " + T.label;
+    elField.hidden = false;
+    showField(c);
+    elQ.innerHTML = fmt(c.q);
+    var ago = pastLen() - k;
+    elHint.textContent = "📖 " + ago + "問前の問題を見返しています（記録は変わりません）";
+    var h = e.i != null ? resultHtml(c, e.i)
+      : '<span class="pt-res ' + ["ng", "mid", "ok"][e.g] + '">そのときの自己採点：' + ["× まだ", "△ あやしい", "◎ 言えた"][e.g] + "</span><br>" + answerBody(c);
+    elA.innerHTML = h + explain(c);
+    elA.hidden = false;
+
+    elRow.innerHTML = "";
+    var older = btn("◀ もっと前", "", function () { if (rv > 0) review(rv - 1); }, "さらに前の問題を見返す");
+    if (k === 0) older.disabled = true;
+    elRow.appendChild(older);
+    elRow.appendChild(btn("いまの問題に戻る ▶", "main", toNow));
+    paintBack();
+    scrollToCard();
+  }
+  function forward() {
+    if (rv < 0) return;
+    if (rv + 1 < pastLen()) review(rv + 1);
+    else toNow();
+  }
+  function toNow() {
+    if (rv < 0) return;
+    rv = -1;
+    elCard.classList.remove("rv");
+    enter();
+    restore(livePhase);
+  }
+  /* いまの問題を p の状態で出し直す（記録は変えない） */
+  function restore(p) {
+    var last = hist[hist.length - 1];
+    if (!cur || p === "empty") { showEmpty(); }
+    else {
+      phase = p === "r" && !(last && last.c === cur && last.i != null) ? "q" : p;
+      renderQ(cur);
+      if (phase === "a") paintReveal(cur);
+      else if (phase === "r") paintResult(cur, last.i);
+    }
+    paintBack();
+  }
+
+  function ssSave() {
+    try {
+      window.sessionStorage.setItem(SKEY, JSON.stringify({
+        h: hist.map(function (e) { return e.i != null ? { k: e.c.k, i: e.i } : { k: e.c.k, g: e.g }; }),
+        cur: cur ? cur.k : null, p: phase
+      }));
+    } catch (e) { /* 保存できなくても動く */ }
+  }
+  function ssLoad() {
+    var o = null;
+    try { o = JSON.parse(window.sessionStorage.getItem(SKEY) || "null"); } catch (e) { o = null; }
+    if (!o || typeof o !== "object") return false;
+    (Array.isArray(o.h) ? o.h : []).forEach(function (x) {
+      var c = x && BY[x.k];
+      if (!c) return;
+      if (typeof x.i === "number" && c.t !== "ox" && c.t !== "erabu") return;
+      if (typeof x.i === "number") pushHist({ c: c, i: x.i });
+      else if (x.g === 0 || x.g === 1 || x.g === 2) pushHist({ c: c, g: x.g });
+    });
+    var c = BY[o.cur];
+    if (!c || ["q", "a", "r"].indexOf(o.p) < 0) return false;
+    cur = c;
+    recent.push(c.k);
+    restore(o.p);
+    return true;
   }
 
   function score(good, xp) {
@@ -578,6 +718,14 @@
     if (!elSheet.hidden) { if (e.key === "Escape") closeSheet(); return; }
     var tag = e.target && e.target.tagName;
     var k = e.key;
+    /* ← 前の問題を見返す　→ 新しいほうへ（最後はいまの問題）　Esc いまの問題に戻る */
+    if (k === "ArrowLeft") { if (tag !== "INPUT") back(); return; }
+    if (phase === "v") {
+      if (k === "ArrowRight") forward();
+      else if (k === "Escape") toNow();
+      else if ((k === " " || k === "Enter") && tag !== "BUTTON" && tag !== "A") { e.preventDefault(); toNow(); }
+      return;
+    }
     if (k === " " || k === "Enter") {
       if (tag === "BUTTON" || tag === "A" || tag === "INPUT") return;
       if (phase === "q" && cur && TYPES[cur.t].reveal) { e.preventDefault(); reveal(); }
@@ -1122,5 +1270,5 @@
       "（計 " + CARDS.length + " 枚）";
   }
   paintStats();
-  next();
+  if (!ssLoad()) next();
 })();

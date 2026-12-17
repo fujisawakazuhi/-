@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/sakura.css">
-<link rel="stylesheet" href="../assets/petit.css?v=18">
+<link rel="stylesheet" href="../assets/petit.css?v=19">
 </head>
 <body>
 
@@ -43,7 +43,8 @@
     ×・△を付けたカードや間違えたカードほどよく出ます（3回続けて◎・正解で「習得」）。<br>
     <b>📊 分析</b>で、科目・分野・形式ごとの正答率や苦手なところが見られます（回答の記録はCSVで書き出せます）。科目や分野をしぼりたいときは <b>⚙ 設定</b>。<br>
     答えの下に<b>参照条文</b>（e-Gov法令検索の現行条文）が出ます。条数は特記なき限りその科目の基本法（商法は会社法。商法総則・商行為・手形小切手と行政法のカードには法律名を付けています）。記録はこの端末のブラウザにだけ保存されます。<br>
-    PCなら <kbd>Space</kbd> 答えを見る／次へ、<kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> 採点・選択、<kbd>O</kbd><kbd>X</kbd> ○×。<br>
+    次へ進んだあとでも、カード右上の <b>◀ 前の問題</b> でさっき答えた問題（答え・解説・レジュメへのリンクつき）を見返せます（最大30問さかのぼれます。記録は変わりません）。<br>
+    PCなら <kbd>Space</kbd> 答えを見る／次へ、<kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> 採点・選択、<kbd>O</kbd><kbd>X</kbd> ○×、<kbd>←</kbd> 前の問題（<kbd>→</kbd><kbd>Esc</kbd> で戻る）。<br>
     <span id="ptDecks"></span>
   </p>
 </main>
@@ -57,24 +58,24 @@
 <div id="ptToast" hidden></div>
 
 <!-- 科目ごとの問題（並び順は assets/petit.js の ORDER で決まる） -->
-<script src="kenpo/petit-data.js?v=18"></script>
-<script src="gyosei/petit-data.js?v=18"></script>
-<script src="minpo/petit-data.js?v=18"></script>
-<script src="kaisha/petit-data.js?v=18"></script>
-<script src="minso/petit-data.js?v=18"></script>
-<script src="keiho/petit-data.js?v=18"></script>
-<script src="keiso/petit-data.js?v=18"></script>
-<script src="../assets/petit.js?v=18"></script>
+<script src="kenpo/petit-data.js?v=19"></script>
+<script src="gyosei/petit-data.js?v=19"></script>
+<script src="minpo/petit-data.js?v=19"></script>
+<script src="kaisha/petit-data.js?v=19"></script>
+<script src="minso/petit-data.js?v=19"></script>
+<script src="keiho/petit-data.js?v=19"></script>
+<script src="keiso/petit-data.js?v=19"></script>
+<script src="../assets/petit.js?v=19"></script>
 <!-- 参照条文（答えを開いたときに使うので後から読む） -->
-<script src="kenpo/joubun.js?v=18" defer></script>
-<script src="gyosei/joubun.js?v=18" defer></script>
-<script src="minpo/joubun.js?v=18" defer></script>
-<script src="kaisha/joubun.js?v=18" defer></script>
-<script src="minso/joubun.js?v=18" defer></script>
-<script src="keiho/joubun.js?v=18" defer></script>
-<script src="keiso/joubun.js?v=18" defer></script>
+<script src="kenpo/joubun.js?v=19" defer></script>
+<script src="gyosei/joubun.js?v=19" defer></script>
+<script src="minpo/joubun.js?v=19" defer></script>
+<script src="kaisha/joubun.js?v=19" defer></script>
+<script src="minso/joubun.js?v=19" defer></script>
+<script src="keiho/joubun.js?v=19" defer></script>
+<script src="keiso/joubun.js?v=19" defer></script>
 <!-- 分野別のレジュメ（答えの下に「この論点をレジュメで復習」を出す科目の一覧） -->
-<script src="resume-index.js?v=18" defer></script>
+<script src="resume-index.js?v=19" defer></script>
 <script src="../assets/scene.js" defer></script>
 </body>
 </html>

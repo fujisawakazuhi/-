@@ -301,3 +301,18 @@
 }
 .pt-rz small{display:block;font-family:inherit;font-size:11px;letter-spacing:.5px;color:var(--muted);margin-top:1px}
 .pt-rz:hover,.pt-rz:focus-visible{background:var(--gold)}
+
+/* ---- さっきの問題を見返す ---- */
+.pt-back{
+  margin-left:auto;flex:none;cursor:pointer;
+  font-family:var(--dot);font-size:12px;letter-spacing:.5px;line-height:1.7;color:var(--ink);
+  background:#fff;border:2px solid var(--ink);box-shadow:2px 2px 0 rgba(58,51,82,.22);
+  padding:1px 9px;-webkit-tap-highlight-color:transparent;touch-action:manipulation;
+}
+.pt-back:hover,.pt-back:focus-visible{background:var(--gold)}
+.pt-back[hidden]{display:none}
+.pt-card.rv{background:#f6f8ff;border-color:#4a5a8c}
+.pt-card.rv .pt-hint{color:#2b4a8a;font-weight:700}
+.pt-card.rv .pt-a{background:#fbfcff}
+.pt-res.mid{background:#fff4c2}
+.pt-btn:disabled{opacity:.4;cursor:default;box-shadow:none;transform:none}
