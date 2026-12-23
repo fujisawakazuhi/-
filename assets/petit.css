@@ -59,11 +59,29 @@
 .t-num{background:var(--green-soft)}
 .t-ox{background:#ece4ff}
 .t-erabu{background:#ffe1cc}
+.t-ronten{background:#ffd9c9}
+.t-ate{background:#d3f0ea}
+.t-nagare{background:#e6e0f5}
+.t-tensaku{background:#ffd6e4}
 
 .pt-q{padding:10px 16px 6px;font-size:17px;font-weight:700;line-height:1.85;word-break:break-word}
 .pt-q b{color:#d61046}
+.pt-q.case{font-size:16px;font-weight:400}
+.pt-q.case b{font-weight:700}
+.pt-ask{display:block;margin-top:6px;font-weight:700}
 .pt-hint{padding:0 16px 14px;font-size:12px;color:var(--muted)}
 .pt-hint:empty{display:none}
+.pt-hint.on{
+  margin:2px 16px 14px;padding:6px 10px 7px;font-size:14px;line-height:1.8;color:var(--ink);
+  background:#fffbea;border:2px dashed #d9b400;
+}
+.pt-hint.on b{font-weight:700}
+/* 【論点】【規範】【あてはめ】などの小見出し */
+.pt-lb{
+  display:inline-block;font-size:12px;font-weight:700;line-height:1.6;color:var(--ink);
+  background:#eef0f8;border-left:4px solid #6f7fb5;padding:0 7px;margin:3px 6px 1px 0;vertical-align:1px;
+}
+.pt-lb b,.pt-a .pt-lb b{color:inherit}
 
 /* 穴埋めの空欄（赤シート方式） */
 .pt-blank{
@@ -150,6 +168,7 @@
 .pt-btn.big{font-size:24px}
 .pt-btn.ch{font-family:var(--sans);font-size:14px;font-weight:700;padding:8px 4px}
 .pt-btn.wide{flex-basis:100%}
+.pt-btn.tip{flex:0 0 32%;font-size:14px;background:#fffbea}
 .pt-btn.soft{font-size:13px;min-height:44px}
 @media (min-width:700px){.pt-btn small{display:none}}
 
@@ -264,9 +283,9 @@
 
 .an-gwrap{overflow-x:auto}
 .an-grid{width:100%;border-collapse:separate;border-spacing:2px;font-size:12px;font-variant-numeric:tabular-nums}
-.an-grid th{font-weight:400;font-size:11px;color:var(--muted);padding:2px}
+.an-grid th{font-weight:400;font-size:11px;color:var(--muted);padding:2px 1px;white-space:nowrap}
 .an-grid tbody th{text-align:left;font-weight:700;color:var(--ink);white-space:nowrap;padding-right:4px}
-.an-grid td{text-align:center;height:30px;min-width:32px;color:#0b0b0b}
+.an-grid td{text-align:center;height:30px;min-width:26px;color:#0b0b0b}
 .an-grid td:focus{outline:2px solid var(--ink);outline-offset:-2px}
 .an-grid .h0,.an-scale .h0{background:#e0679d}
 .an-grid .h1,.an-scale .h1{background:#f6c1d8}

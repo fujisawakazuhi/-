@@ -9,7 +9,9 @@
      ana                  : { id, t, f, q, a?, c? }     … q の {…} が空欄
      ox                   : { id, t, f, q, ans:true|false, e, c? }
      erabu                : { id, t, f, q, ch:[…], ans:正解の番号, e, c? }
-   文中の **…** は強調、改行は \n。
+     ronten / ate / nagare / tensaku : { id, t, f, q, h, a, c? } … 論文の答案を書く力をみる形式（論点発見・あてはめ・
+                            答案構成・答案添削）。h は「💡 ヒント」ボタンで出す手がかり
+   文中の **…** は強調、改行は \n、【…】は小さな見出し（論点・規範・あてはめ など）。
    どのカードにも x:"…" で「💡 解説」（理由・趣旨・関連知識）を付けられる。答えの後に表示する。
    どのカードにも j:["114-2", "民:423の6", …] で参照条文を付けられる（書き方は scripts/build_joubun.py）。
 
@@ -37,14 +39,28 @@
   DECKS.sort(function (a, b) { return rank(a.key) - rank(b.key); });
 
   var TYPES = {
-    kihan:  { label: "規範",       short: "規範",   ico: "📜", reveal: true,  hint: "論文に書く形で、頭の中で言ってみる" },
-    hanrei: { label: "判例",       short: "判例",   ico: "⚖️", reveal: true,  hint: "結論 ＋ 理由をひとこと" },
-    ana:    { label: "条文穴埋め", short: "穴埋め", ico: "✏️", reveal: true,  hint: "ピンクの空欄に入る言葉は？" },
-    num:    { label: "数字",       short: "数字",   ico: "🔢", reveal: true,  hint: "期間・金額を即答" },
-    ox:     { label: "○×",        short: "○×",    ico: "⭕", reveal: false, hint: "" },
-    erabu:  { label: "えらぶ",     short: "えらぶ", ico: "🔀", reveal: false, hint: "" }
+    /* w: 出やすさの倍率（論文の答案を書く力に近い形式ほど多めに出す）　ask: 自己採点のときの問いかけ */
+    ronten: { label: "論点発見",   short: "論点",   ico: "🔍", reveal: true,  w: 3,   hint: "何が問題になる？ どの条文の、どの文言？", ask: "論点と条文に気づけた？" },
+    kihan:  { label: "規範",       short: "規範",   ico: "📜", reveal: true,  w: 1,   hint: "論文に書く形で、頭の中で言ってみる" },
+    hanrei: { label: "判例",       short: "判例",   ico: "⚖️", reveal: true,  w: 1,   hint: "結論 ＋ 理由をひとこと" },
+    ate:    { label: "あてはめ",   short: "あて",   ico: "🧩", reveal: true,  w: 3,   hint: "決め手の事実 → その評価 → 結論", ask: "決め手の事実と評価を言えた？" },
+    nagare: { label: "答案構成",   short: "構成",   ico: "🗂", reveal: true,  w: 3,   hint: "書く順番を、見出しだけで言ってみる", ask: "順番どおりに言えた？" },
+    tensaku:{ label: "答案添削",   short: "添削",   ico: "🖍", reveal: true,  w: 3,   hint: "減点されるのはどこ？ 自分ならどう書く？", ask: "まずい点に気づけた？" },
+    ana:    { label: "条文穴埋め", short: "穴埋", ico: "✏️", reveal: true,  w: 0.6, hint: "ピンクの空欄に入る言葉は？" },
+    num:    { label: "数字",       short: "数字",   ico: "🔢", reveal: true,  w: 0.6, hint: "期間・金額を即答" },
+    ox:     { label: "○×",        short: "○×",    ico: "⭕", reveal: false, w: 0.6, hint: "" },
+    erabu:  { label: "えらぶ",     short: "選択", ico: "🔀", reveal: false, w: 0.6, hint: "" }
   };
   var TYPE_IDS = Object.keys(TYPES);
+  /* 試験で使う力（形式をまとめたもの。分析と、設定の「○○だけ」に使う） */
+  var SKILLS = [
+    { id: "mitsukeru", ico: "🔍", name: "論点を見つける",       types: ["ronten"] },
+    { id: "kihan",     ico: "📜", name: "規範と理由を書く",     types: ["kihan", "hanrei"] },
+    { id: "ate",       ico: "🧩", name: "事実をあてはめる",     types: ["ate"] },
+    { id: "kumitate",  ico: "🗂", name: "答案を組み立てる・直す", types: ["nagare", "tensaku"] },
+    { id: "chishiki",  ico: "📕", name: "条文・知識",           types: ["ana", "num", "ox", "erabu"] }
+  ];
+  var ESSAY = ["ronten", "ate", "nagare", "tensaku"], KNOW = ["ana", "num", "ox", "erabu"];
 
   var CARDS = [], BY = {}, FIELDS = [], DECK = {}, FIELD = {};
   DECKS.forEach(function (d) {
@@ -241,9 +257,16 @@
     return esc(s)
       .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
       .replace(/\{(.+?)\}/g, '<span class="pt-blank">$1</span>')
+      .replace(/【(.+?)】/g, '<span class="pt-lb">$1</span>')
       .replace(/\n/g, "<br>");
   }
-  function plain(s) { return String(s || "").replace(/\*\*|[{}]/g, "").replace(/\n/g, " "); }
+  /* 問題文。事例のある形式は、事例をふつうの太さ、最後の行（問い）を太字にして読みやすくする */
+  function qHtml(c) {
+    var i = ESSAY.indexOf(c.t) < 0 ? -1 : c.q.lastIndexOf("\n");
+    elQ.classList.toggle("case", i > 0);
+    return i > 0 ? fmt(c.q.slice(0, i)) + '<span class="pt-ask">' + fmt(c.q.slice(i + 1)) + "</span>" : fmt(c.q);
+  }
+  function plain(s) { return String(s || "").replace(/\*\*|[{}]/g, "").replace(/【(.+?)】/g, "$1：").replace(/\n/g, " "); }
   function btn(html, cls, fn, label) {
     var b = document.createElement("button");
     b.type = "button";
@@ -320,6 +343,7 @@
 
   /* ---------------- 出題 ---------------- */
   var cur = null, phase = "q", recent = [];
+  var hintOn = false;                    /* いまの問題でヒントを開いたか（見返しから戻っても開いたままにする） */
   /* さっき答えた問題（「◀ 前の問題」で見返す）。rv は見返している履歴の番号（-1 ならいまの問題を表示中）、
      livePhase は見返しに入る前のいまの問題の状態 */
   var HIST_MAX = 30, SKEY = "petit-yobi-tab", hist = [], rv = -1, livePhase = "q";
@@ -344,7 +368,7 @@
     if (!cand.length) cand = p;
     var total = 0, w = cand.map(function (c) {
       var r = rec(c.k);
-      var x = r ? WEIGHT[Math.min(r[0], BOX_MAX)] : WEIGHT_NEW;
+      var x = (r ? WEIGHT[Math.min(r[0], BOX_MAX)] : WEIGHT_NEW) * TYPES[c.t].w;
       total += x;
       return x;
     });
@@ -370,6 +394,7 @@
     recent.push(c.k);
     if (recent.length > 40) recent.shift();
     phase = "q";
+    hintOn = false;
     renderQ(c);
     paintBack();
     ssSave();
@@ -383,15 +408,16 @@
     /* 出題中は科目だけ。どの分野の問題かを見抜くのも試験で問われる力なので、分野は答えたあとに出す */
     elField.innerHTML = "<b>" + esc(c.d.name) + "</b>";
     elField.hidden = false;
-    elQ.innerHTML = fmt(c.q);
-    elHint.textContent = T.hint;
+    elQ.innerHTML = qHtml(c);
+    paintHint(c);
     elA.hidden = true;
     elA.innerHTML = "";
     elCard.classList.toggle("tap", T.reveal);
 
     elRow.innerHTML = "";
     if (T.reveal) {
-      elRow.appendChild(btn("答えを見る ▼<small>カードをタップでも</small>", "main wide", reveal));
+      if (c.h && !hintOn) elRow.appendChild(btn("💡 ヒント", "tip", showHint));
+      elRow.appendChild(btn("答えを見る ▼<small>カードをタップでも</small>", "main " + (c.h && !hintOn ? "" : "wide"), reveal));
     } else if (c.t === "ox") {
       elRow.appendChild(btn("○", "big", function () { answer(0); }, "まる"));
       elRow.appendChild(btn("×", "big", function () { answer(1); }, "ばつ"));
@@ -407,6 +433,29 @@
     scrollToCard();
   }
 
+  /* 問題文の下のひとこと。ヒントを開いたあとは、その問題の手がかりに変える */
+  function paintHint(c) {
+    var on = !!c.h && hintOn;
+    elHint.classList.toggle("on", on);
+    if (on) elHint.innerHTML = '<b>💡 ヒント</b> ' + fmt(c.h);
+    else elHint.textContent = TYPES[c.t].hint;
+  }
+  function showHint() {
+    if (phase !== "q" || !cur || !cur.h || hintOn) return;
+    hintOn = true;
+    paintHint(cur);
+    var tip = elRow.querySelector(".pt-btn.tip"), main = elRow.querySelector(".pt-btn.main");
+    if (main) main.classList.add("wide");
+    if (tip) {
+      if (document.activeElement === tip && main) main.focus({ preventScroll: true });
+      elRow.removeChild(tip);
+    }
+  }
+  function say(text) {                   /* ヒント欄をふつうの文に戻して書く */
+    elHint.classList.remove("on");
+    elHint.textContent = text;
+  }
+
   function scrollToCard() {
     var top = elCard.getBoundingClientRect().top;
     if (top < 0) window.scrollTo(0, Math.max(0, window.pageYOffset + top - 90));
@@ -417,7 +466,8 @@
     elType.className = "pt-tag";
     elType.textContent = "…";
     elField.hidden = true;
-    elHint.textContent = "";
+    say("");
+    elQ.classList.remove("case");
     elA.hidden = true;
     elCard.classList.remove("tap");
     elRow.innerHTML = "";
@@ -485,7 +535,7 @@
     elA.innerHTML = answerBody(c) + explain(c);
     elA.hidden = false;
     showField(c);
-    elHint.textContent = "どれくらい言えた？";
+    say(TYPES[c.t].ask || "どれくらい言えた？");
     elCard.classList.remove("tap");
 
     elRow.innerHTML = "";
@@ -520,7 +570,7 @@
     elA.innerHTML = resultHtml(c, i) + explain(c);
     elA.hidden = false;
     showField(c);
-    elHint.textContent = "";
+    say("");
     elCard.classList.add("tap");
 
     elRow.innerHTML = "";
@@ -558,9 +608,9 @@
     elType.textContent = T.ico + " " + T.label;
     elField.hidden = false;
     showField(c);
-    elQ.innerHTML = fmt(c.q);
+    elQ.innerHTML = qHtml(c);
     var ago = pastLen() - k;
-    elHint.textContent = "📖 " + ago + "問前の問題を見返しています（記録は変わりません）";
+    say("📖 " + ago + "問前の問題を見返しています（記録は変わりません）");
     var h = e.i != null ? resultHtml(c, e.i)
       : '<span class="pt-res ' + ["ng", "mid", "ok"][e.g] + '">そのときの自己採点：' + ["× まだ", "△ あやしい", "◎ 言えた"][e.g] + "</span><br>" + answerBody(c);
     elA.innerHTML = h + explain(c);
@@ -654,6 +704,15 @@
     return o;
   }
   function onDecks() { return DECKS.filter(function (d) { return S.set.offD.indexOf(d.key) < 0; }); }
+  function sameTypes(a, b) { return a.length === b.length && a.every(function (t) { return b.indexOf(t) >= 0; }); }
+  function typesLabel() {
+    var on = TYPE_IDS.filter(function (t) { return S.set.offT.indexOf(t) < 0; });
+    if (!on.length) return "形式なし";
+    if (sameTypes(on, ESSAY)) return "「事例・答案」のみ";
+    var sk = SKILLS.filter(function (k) { return sameTypes(on, k.types); })[0];
+    if (sk) return "「" + sk.name + "」のみ";
+    return on.length <= 4 ? on.map(function (t) { return TYPES[t].label; }).join("・") + "のみ" : "一部の形式のみ";
+  }
   function filterLabel() {
     var s = S.set, ds = onDecks(), parts = [];
     if (ds.length === 1) {
@@ -665,7 +724,7 @@
     } else if (s.offF.length) {
       parts.push("一部の分野のみ");
     }
-    if (s.offT.length) parts.push(TYPE_IDS.filter(function (t) { return s.offT.indexOf(t) < 0; }).map(function (t) { return TYPES[t].short; }).join("・") + "のみ");
+    if (s.offT.length) parts.push(typesLabel());
     if (s.weak) parts.push("苦手だけ");
     return parts.join("／");
   }
@@ -732,6 +791,7 @@
       else if (phase === "r") { e.preventDefault(); next(); }
       return;
     }
+    if ((k === "h" || k === "H") && phase === "q") { showHint(); return; }
     var n = parseInt(k, 10);
     if (!isNaN(n) && n >= 1) {
       if (phase === "a" && n <= 3) rate(n - 1);
@@ -864,6 +924,9 @@
     h3 = head("h3", "種類");
     h3.appendChild(mini("すべて", function () { setOff(s.offT, TYPE_IDS, false); }));
     h3.appendChild(mini("なし", function () { setOff(s.offT, TYPE_IDS, true); }));
+    function only(list) { return function () { setOff(s.offT, TYPE_IDS, true); setOff(s.offT, list, false); }; }
+    h3.appendChild(mini("事例・答案だけ", only(ESSAY)));
+    h3.appendChild(mini("条文・知識だけ", only(KNOW)));
     box = el("div", "pt-chips");
     TYPE_IDS.forEach(function (t) {
       box.appendChild(chip(TYPES[t].ico + " " + TYPES[t].label, countWhere(function (c) { return c.t === t; }),
@@ -978,6 +1041,12 @@
     closeSheet(true);
     toast("🎯 " + DECK[dk].name + (fk ? "・" + FIELD[fk].name : "") + " だけ出題");
   }
+  function focusTypes(sk) {
+    S.set = { offD: [], offF: [], offT: TYPE_IDS.filter(function (t) { return sk.types.indexOf(t) < 0; }), weak: false };
+    save();
+    closeSheet(true);
+    toast("🎯 「" + sk.name + "」だけ出題");
+  }
   function focusBtn(label, fn) {
     var b = el("button", "an-go");
     b.type = "button";
@@ -1052,6 +1121,20 @@
       '<div class="an-tile"><div class="l">習得（いま）</div><div class="v">' + st.master + '</div><div class="s">/ ' + st.total +
         " 枚（出題済み " + st.seen + "）</div></div>" +
       '<div class="an-tile"><div class="l">苦手（いま）</div><div class="v">' + st.weak + '</div><div class="s">×・△が最後のカード</div></div>'));
+
+    /* 試験で使う力（形式をまとめて見る） */
+    s = sec("試験で使う力", "論文は 見つける → 規範 → あてはめ → 組み立て");
+    SKILLS.forEach(function (sk) {
+      var t = tally();
+      sk.types.forEach(function (ty) {
+        var x = o.T[ty];
+        if (x) { t.n += x.n; t.g += x.g; t.m += x.m; }
+      });
+      var r = el("div", "an-row", rowHtml(sk.ico + " <b>" + esc(sk.name) + "</b>", t,
+        stateText(cardState(CARDS.filter(function (c) { return sk.types.indexOf(c.t) >= 0; })))));
+      r.querySelector(".an-h").appendChild(focusBtn("集中", function () { focusTypes(sk); }));
+      s.appendChild(r);
+    });
 
     /* 科目別（タップで分野別） */
     s = sec("科目別", "タップで分野別");
