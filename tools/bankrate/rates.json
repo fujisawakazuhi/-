@@ -1,6 +1,6 @@
 {
- "updated": "2026-12-23 00:20",
- "updated_iso": "2026-12-23T00:20:34.605509+09:00",
+ "updated": "2026-12-23 16:23",
+ "updated_iso": "2026-12-23T16:23:03.346728+09:00",
  "currencies": [
   "USD",
   "EUR",
@@ -53,20 +53,20 @@
   "mufg": {
    "rates": {
     "USD": {
-     "tts": 162.67,
-     "ttb": 160.67
+     "tts": 162.69,
+     "ttb": 160.69
     },
     "EUR": {
      "tts": 174.52,
      "ttb": 171.52
     },
     "GBP": {
-     "tts": 210.58,
-     "ttb": 202.58
+     "tts": 210.87,
+     "ttb": 202.87
     },
     "CNY": {
-     "tts": 24.4,
-     "ttb": 23.8
+     "tts": 24.39,
+     "ttb": 23.79
     },
     "IDR": {
      "tts": 0.0101,
@@ -74,37 +74,37 @@
      "is_ref": true
     },
     "KRW": {
-     "tts": 0.1232,
-     "ttb": 0.1192
+     "tts": 0.123,
+     "ttb": 0.119
     },
     "PHP": {
-     "tts": 2.67,
-     "ttb": 2.39,
+     "tts": 2.68,
+     "ttb": 2.4,
      "ttb_is_ref": true
     }
    },
-   "fetched": "2026-12-23 00:20",
-   "asof": "2026-12-22"
+   "fetched": "2026-12-23 16:23",
+   "asof": "2026-12-23"
   },
   "smbc": {
    "rates": {
     "USD": {
-     "tts": 162.69,
-     "ttb": 160.69
+     "tts": 162.7,
+     "ttb": 160.7
     },
     "EUR": {
-     "tts": 174.41,
-     "ttb": 171.61
+     "tts": 174.44,
+     "ttb": 171.64
     },
     "GBP": {
-     "tts": 210.58,
-     "ttb": 202.58
+     "tts": 210.85,
+     "ttb": 202.85
     },
     "KRW": {
-     "tts": 0.1231
+     "tts": 0.123
     },
     "TWD": {
-     "tts": 5.0175
+     "tts": 5.0096
     },
     "CNY": {
      "tts": 24.4,
@@ -117,8 +117,8 @@
      "tts": 0.01
     }
    },
-   "fetched": "2026-12-23 00:20",
-   "asof": "2026-12-22"
+   "fetched": "2026-12-23 16:23",
+   "asof": "2026-12-23"
   },
   "sbi": {
    "rates": {
@@ -148,70 +148,70 @@
   "wise": {
    "rates": {
     "USD": {
-     "mid": 161.57,
-     "tts": 162.748,
+     "mid": 161.695,
+     "tts": 162.874,
      "fee_pct": 0.73,
      "fee_flat": 265.0,
      "payout": "BANK_TRANSFER"
     },
     "EUR": {
-     "mid": 172.96,
-     "tts": 174.171,
+     "mid": 172.815,
+     "tts": 174.025,
      "fee_pct": 0.7,
      "fee_flat": 184.0,
      "payout": "BANK_TRANSFER"
     },
     "GBP": {
-     "mid": 206.785,
-     "tts": 208.315,
+     "mid": 206.517,
+     "tts": 208.045,
      "fee_pct": 0.74,
      "fee_flat": 188.0,
      "payout": "BANK_TRANSFER"
     },
     "CNY": {
-     "mid": 24.0881,
-     "tts": 24.3917,
+     "mid": 24.1154,
+     "tts": 24.4193,
      "fee_pct": 1.26,
      "fee_flat": 605.0,
      "payout": "BANK_TRANSFER"
     },
     "TWD": {
-     "mid": 4.87922,
-     "tts": 4.98266,
+     "mid": 4.8796,
+     "tts": 4.98305,
      "fee_pct": 2.12,
      "fee_flat": 2026.0,
      "payout": "BANK_TRANSFER"
     },
     "KRW": {
-     "mid": 0.120818,
-     "tts": 0.12199,
+     "mid": 0.120695,
+     "tts": 0.121865,
      "fee_pct": 0.97,
      "fee_flat": 353.0,
      "payout": "BANK_TRANSFER"
     },
     "VND": {
-     "mid": 0.00618923,
-     "tts": 0.00624808,
+     "mid": 0.0062101,
+     "tts": 0.00626915,
      "fee_pct": 0.95,
      "fee_flat": 305.0,
      "payout": "BANK_TRANSFER"
     },
     "IDR": {
-     "mid": 0.00877332,
-     "tts": 0.00884083,
+     "mid": 0.00876801,
+     "tts": 0.00883548,
      "fee_pct": 0.77,
      "fee_flat": 214.0,
      "payout": "BANK_TRANSFER"
     },
     "PHP": {
-     "mid": 2.51438,
-     "tts": 2.53702,
+     "mid": 2.51636,
+     "tts": 2.53903,
      "fee_pct": 0.9,
      "fee_flat": 187.0,
      "payout": "BANK_TRANSFER"
     }
    },
-   "fetched": "2026-12-23 00:20",
+   "fetched": "2026-12-23 16:23",
    "asof": "2026-12-23"
   }
  },
