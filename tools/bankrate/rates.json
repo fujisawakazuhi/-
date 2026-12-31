@@ -1,6 +1,6 @@
 {
- "updated": "2026-12-31 00:36",
- "updated_iso": "2026-12-31T00:36:30.507185+09:00",
+ "updated": "2026-12-31 17:01",
+ "updated_iso": "2026-12-31T17:01:16.169985+09:00",
  "currencies": [
   "USD",
   "EUR",
@@ -83,7 +83,7 @@
      "ttb_is_ref": true
     }
    },
-   "fetched": "2026-12-31 00:36",
+   "fetched": "2026-12-31 17:01",
    "asof": "2026-12-30"
   },
   "smbc": {
@@ -117,7 +117,7 @@
      "tts": 0.01
     }
    },
-   "fetched": "2026-12-31 00:36",
+   "fetched": "2026-12-31 17:01",
    "asof": "2026-12-30"
   },
   "sbi": {
@@ -148,70 +148,70 @@
   "wise": {
    "rates": {
     "USD": {
-     "mid": 162.27,
-     "tts": 163.453,
+     "mid": 162.455,
+     "tts": 163.64,
      "fee_pct": 0.73,
      "fee_flat": 265.0,
      "payout": "BANK_TRANSFER"
     },
     "EUR": {
-     "mid": 172.265,
-     "tts": 173.471,
+     "mid": 171.615,
+     "tts": 172.816,
      "fee_pct": 0.7,
      "fee_flat": 184.0,
      "payout": "BANK_TRANSFER"
     },
     "GBP": {
-     "mid": 206.545,
-     "tts": 208.073,
+     "mid": 205.83,
+     "tts": 207.353,
      "fee_pct": 0.74,
      "fee_flat": 188.0,
      "payout": "BANK_TRANSFER"
     },
     "CNY": {
-     "mid": 24.3559,
-     "tts": 24.6629,
+     "mid": 24.3698,
+     "tts": 24.6769,
      "fee_pct": 1.26,
      "fee_flat": 610.0,
      "payout": "BANK_TRANSFER"
     },
     "TWD": {
-     "mid": 4.90687,
-     "tts": 5.0109,
+     "mid": 4.9092,
+     "tts": 5.01328,
      "fee_pct": 2.12,
      "fee_flat": 2026.0,
      "payout": "BANK_TRANSFER"
     },
     "KRW": {
-     "mid": 0.121543,
-     "tts": 0.122722,
+     "mid": 0.122147,
+     "tts": 0.123331,
      "fee_pct": 0.97,
      "fee_flat": 353.0,
      "payout": "BANK_TRANSFER"
     },
     "VND": {
-     "mid": 0.00625438,
-     "tts": 0.00631385,
+     "mid": 0.00624766,
+     "tts": 0.00630706,
      "fee_pct": 0.95,
      "fee_flat": 305.0,
      "payout": "BANK_TRANSFER"
     },
     "IDR": {
-     "mid": 0.00877255,
-     "tts": 0.00884005,
+     "mid": 0.00880158,
+     "tts": 0.00886931,
      "fee_pct": 0.77,
      "fee_flat": 214.0,
      "payout": "BANK_TRANSFER"
     },
     "PHP": {
-     "mid": 2.52377,
-     "tts": 2.54651,
+     "mid": 2.52876,
+     "tts": 2.55154,
      "fee_pct": 0.9,
      "fee_flat": 187.0,
      "payout": "BANK_TRANSFER"
     }
    },
-   "fetched": "2026-12-31 00:36",
+   "fetched": "2026-12-31 17:01",
    "asof": "2026-12-31"
   }
  },
