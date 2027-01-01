@@ -1,6 +1,6 @@
 {
- "updated": "2027-01-01 22:49",
- "updated_iso": "2027-01-01T22:49:32.613411+09:00",
+ "updated": "2027-01-02 00:05",
+ "updated_iso": "2027-01-02T00:05:30.884673+09:00",
  "currencies": [
   "USD",
   "EUR",
@@ -83,7 +83,7 @@
      "ttb_is_ref": true
     }
    },
-   "fetched": "2027-01-01 22:49",
+   "fetched": "2027-01-02 00:05",
    "asof": "2026-12-30"
   },
   "smbc": {
@@ -117,7 +117,7 @@
      "tts": 0.01
     }
    },
-   "fetched": "2027-01-01 22:49",
+   "fetched": "2027-01-02 00:05",
    "asof": "2026-12-30"
   },
   "sbi": {
@@ -155,8 +155,8 @@
      "payout": "BANK_TRANSFER"
     },
     "EUR": {
-     "mid": 171.805,
-     "tts": 173.008,
+     "mid": 171.807,
+     "tts": 173.01,
      "fee_pct": 0.7,
      "fee_flat": 184.0,
      "payout": "BANK_TRANSFER"
@@ -204,15 +204,15 @@
      "payout": "BANK_TRANSFER"
     },
     "PHP": {
-     "mid": 2.53311,
-     "tts": 2.55592,
+     "mid": 2.53264,
+     "tts": 2.55545,
      "fee_pct": 0.9,
      "fee_flat": 187.0,
      "payout": "BANK_TRANSFER"
     }
    },
-   "fetched": "2027-01-01 22:49",
-   "asof": "2027-01-01"
+   "fetched": "2027-01-02 00:05",
+   "asof": "2027-01-02"
   }
  },
  "errors": {
